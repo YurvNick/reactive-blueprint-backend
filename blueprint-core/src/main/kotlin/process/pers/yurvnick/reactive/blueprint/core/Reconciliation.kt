@@ -9,6 +9,7 @@ import reactor.core.publisher.Mono
  * @property value Значение прочитанной записи.
  */
 data class Versioned<V : Any>(val version: Long, val value: V)
+
 /** Результат сравнения данных и, если требовалось, попытки исправления. */
 enum class RepairResult {
     /** Сравниваемые значения совпали. */

@@ -1,12 +1,10 @@
 package pers.yurvnick.reactive.blueprint.shop.validation
 
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
 import pers.yurvnick.reactive.blueprint.core.ValidationFailure
 import pers.yurvnick.reactive.blueprint.shop.domain.CatalogItem
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Test
 
 private val valid = PurchaseCommand("order-42", "book", 1)
 

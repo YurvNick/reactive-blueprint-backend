@@ -9,6 +9,7 @@ import reactor.core.publisher.Mono
  * @property payload Команда, которую получит обработчик входящих сообщений.
  */
 data class Delivery<E>(val eventId: String, val payload: E)
+
 /**
  * Сведения об отказе для очереди необработанных сообщений (DLQ).
  *
@@ -112,7 +113,14 @@ class DeliveryFlow<E>(
         inboxRetry: RetryPolicy? = null,
         dlqRetry: RetryPolicy? = null,
         deadLetterReport: (FlowFailure) -> FailureReport?
-    ) : this(name, FlowBlock.write("apply-once", inboxRetry, inbox::applyOnce), deadLetters, steps, dlqRetry, deadLetterReport)
+    ) : this(
+        name,
+        FlowBlock.write("apply-once", inboxRetry, inbox::applyOnce),
+        deadLetters,
+        steps,
+        dlqRetry,
+        deadLetterReport
+    )
 
     /** Собирает стандартный отчёт, если заданная проверка распознала постоянный отказ. */
     constructor(

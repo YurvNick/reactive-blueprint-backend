@@ -1,5 +1,10 @@
 package pers.yurvnick.reactive.blueprint.shop.application.checkout
 
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.EnumSource
+import org.mockito.Mockito.*
 import pers.yurvnick.reactive.blueprint.core.FailureReport
 import pers.yurvnick.reactive.blueprint.core.SagaRejected
 import pers.yurvnick.reactive.blueprint.core.StepExecutor
@@ -18,22 +23,14 @@ import pers.yurvnick.reactive.blueprint.shop.validation.WalletIdValidator
 import pers.yurvnick.reactive.blueprint.starter.BlueprintPatterns
 import pers.yurvnick.reactive.blueprint.starter.BlueprintRetryClassifier
 import pers.yurvnick.reactive.blueprint.starter.BlueprintStarterProperties
-import java.time.Duration
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertInstanceOf
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.EnumSource
-import org.mockito.Mockito.mock
-import org.mockito.Mockito.verifyNoInteractions
-import org.mockito.Mockito.`when`
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
+import java.time.Duration
 
 /** Проверяет последовательность фиксации результата и отмены действий при отказе. */
 internal class CheckoutComponentTest {
-    private val patterns = BlueprintPatterns(StepExecutor(observer = {}), BlueprintStarterProperties(), BlueprintRetryClassifier { false })
+    private val patterns =
+        BlueprintPatterns(StepExecutor(observer = {}), BlueprintStarterProperties(), BlueprintRetryClassifier { false })
     private val configuration = CheckoutConfiguration()
 
     @ParameterizedTest
@@ -55,7 +52,9 @@ internal class CheckoutComponentTest {
                     else -> Mono.error(IllegalStateException("Нет ответа"))
                 }
             }
-            override fun cancelAuthorization(state: CheckoutState): Mono<Void> = Mono.fromRunnable { calls += "отмена авторизации" }
+
+            override fun cancelAuthorization(state: CheckoutState): Mono<Void> =
+                Mono.fromRunnable { calls += "отмена авторизации" }
         }
         val journal = object : CheckoutJournal {
             override fun claim(state: CheckoutState): Mono<Boolean> = Mono.just(true)
@@ -69,7 +68,10 @@ internal class CheckoutComponentTest {
             patterns, purchases, inventory, wallet, journal, WalletIdValidator(), CheckoutOrderIdValidator()
         )
         val expected = listOf("резерв", "авторизация", "списание") +
-            if (status == CheckoutStatus.COMPENSATED) listOf("отмена авторизации", "снятие резерва") else emptyList()
+                if (status == CheckoutStatus.COMPENSATED) listOf(
+                    "отмена авторизации",
+                    "снятие резерва"
+                ) else emptyList()
         val sagaCode = when (status) {
             CheckoutStatus.COMPENSATED -> "COMPENSATED"
             CheckoutStatus.RECONCILIATION_REQUIRED -> "RECONCILIATION_REQUIRED"

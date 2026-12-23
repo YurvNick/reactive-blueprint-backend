@@ -12,8 +12,10 @@ import reactor.core.publisher.Mono
 @Component
 internal class PostgresTransactions(manager: ReactiveTransactionManager) {
     private val transaction = TransactionalOperator.create(manager)
-    private val savepoint = TransactionalOperator.create(manager,
-        DefaultTransactionDefinition(TransactionDefinition.PROPAGATION_NESTED))
+    private val savepoint = TransactionalOperator.create(
+        manager,
+        DefaultTransactionDefinition(TransactionDefinition.PROPAGATION_NESTED)
+    )
 
     /** Передаёт результат подписчику после фиксации всей операции. */
     fun <T> commit(action: Mono<T>): Mono<T> = transaction.transactional(action)

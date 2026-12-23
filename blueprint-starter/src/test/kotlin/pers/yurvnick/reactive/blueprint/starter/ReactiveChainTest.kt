@@ -1,16 +1,8 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.ExecutionContext
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.FlowBlock
-import pers.yurvnick.reactive.blueprint.core.FlowFailure
-import pers.yurvnick.reactive.blueprint.core.StepEvent
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.StepLog
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
@@ -60,20 +52,24 @@ class ReactiveChainTest {
         val calls = mutableListOf<String>()
         val logs = mutableListOf<StepLog>()
         val effect = TestPublisher.create<Void>()
-        val chain = patterns(logs).chain("purchase", listOf(
-            Step.check<Int>("verify") { calls += "verify $it" },
-            Step.mono("read", call = { original ->
-                Mono.deferContextual {
-                    calls += "read $original ${ExecutionContext.current(it)?.correlationId} ${it.get<String>("tenant")}"
-                    Mono.just(10)
+        val chain = patterns(logs).chain(
+            "purchase", listOf(
+                Step.check<Int>("verify") { calls += "verify $it" },
+                Step.mono("read", call = { original ->
+                    Mono.deferContextual {
+                        calls += "read $original ${ExecutionContext.current(it)?.correlationId} ${it.get<String>("tenant")}"
+                        Mono.just(10)
+                    }
+                }, enrich = Int::plus),
+                Step.optional(
+                    "cache",
+                    call = { Mono.empty<Int>() },
+                    enrich = { current, value -> current + (value ?: 20) }),
+                Step.effect("commit") { state ->
+                    calls += "commit $state"
+                    effect.mono()
                 }
-            }, enrich = Int::plus),
-            Step.optional("cache", call = { Mono.empty<Int>() }, enrich = { current, value -> current + (value ?: 20) }),
-            Step.effect("commit") { state ->
-                calls += "commit $state"
-                effect.mono()
-            }
-        ), replyName = "respond") { state ->
+            ), replyName = "respond") { state ->
             calls += "respond $state"
             state
         }
@@ -90,13 +86,19 @@ class ReactiveChainTest {
 
     @Test
     fun `ошибка пустого обязательного порта отличается от пустого ответа финала`() {
-        val chain = patterns().chain("required", listOf(
-            Step.mono<Int, Int>("read", call = { Mono.empty() }, recover = { _, failure -> throw failure },
-                enrich = Int::plus)
-        )) { error("После ошибки не должно быть ответа") }
+        val chain = patterns().chain(
+            "required", listOf(
+                Step.mono<Int, Int>(
+                    "read", call = { Mono.empty() }, recover = { _, failure -> throw failure },
+                    enrich = Int::plus
+                )
+            )
+        ) { error("После ошибки не должно быть ответа") }
         StepVerifier.create(chain.execute(1)).expectErrorSatisfies {
             assertEquals("STEP_RESULT_REQUIRED", FailureReport.from(it).code)
-            assertEquals(listOf("read", "read", "required"), (it as FlowFailure).frames.map { frame -> frame.operation })
+            assertEquals(
+                listOf("read", "read", "required"),
+                (it as FlowFailure).frames.map { frame -> frame.operation })
         }.verify(timeout)
         val empty = patterns().chain<Int, Int>("empty", emptyList()) { null }
         StepVerifier.create(empty.execute(1)).expectComplete().verify(timeout)
@@ -109,22 +111,23 @@ class ReactiveChainTest {
         val later = IllegalArgumentException("Следующий шаг ошибся")
         var attempts = 0
         var recovered = 0
-        val chain = patterns(logs).chain("recover", listOf(
-            Step.mono<Int, Int>("read", retry = StepRetry.readOnly { it === error }, call = {
-                attempts++
-                Mono.error(error)
-            }, recover = { state, failure ->
-                assertSame(error, failure.cause)
-                assertEquals("read", failure.frames.last().operation)
-                assertEquals(3, attempts)
-                recovered++
-                state + 1
-            }, enrich = Int::plus),
-            Step.check("validate-next") { value ->
-                assertEquals(2, value)
-                throw later
-            }
-        ), reply = { it })
+        val chain = patterns(logs).chain(
+            "recover", listOf(
+                Step.mono<Int, Int>("read", retry = StepRetry.readOnly { it === error }, call = {
+                    attempts++
+                    Mono.error(error)
+                }, recover = { state, failure ->
+                    assertSame(error, failure.cause)
+                    assertEquals("read", failure.frames.last().operation)
+                    assertEquals(3, attempts)
+                    recovered++
+                    state + 1
+                }, enrich = Int::plus),
+                Step.check("validate-next") { value ->
+                    assertEquals(2, value)
+                    throw later
+                }
+            ), reply = { it })
 
         StepVerifier.withVirtualTime { chain.execute(1) }
             .thenAwait(Duration.ofSeconds(1)).expectErrorSatisfies {
@@ -133,7 +136,8 @@ class ReactiveChainTest {
             }.verify(timeout)
         assertEquals(1, recovered)
         assertEquals(2, logs.count { it.event == StepEvent.RETRY })
-        assertEquals(listOf(StepEvent.START, StepEvent.RETRY, StepEvent.RETRY, StepEvent.ERROR),
+        assertEquals(
+            listOf(StepEvent.START, StepEvent.RETRY, StepEvent.RETRY, StepEvent.ERROR),
             logs.filter { it.step == "read" }.map { it.event })
     }
 
@@ -141,12 +145,18 @@ class ReactiveChainTest {
     fun `ошибка обогащения не запускает повтор порта и локальное восстановление`() {
         val error = IllegalStateException("Неверные данные")
         var reads = 0
-        val chain = patterns().chain("enrich", listOf(
-            Step.mono<Int, Int>("load", retry = StepRetry.readOnly { true }, call = {
-                reads++
-                Mono.just(1)
-            }, recover = { _, _ -> error("Ошибка обогащения не относится к порту") }, enrich = { _, _ -> throw error })
-        ), reply = { it })
+        val chain = patterns().chain(
+            "enrich", listOf(
+                Step.mono<Int, Int>(
+                    "load",
+                    retry = StepRetry.readOnly { true },
+                    call = {
+                        reads++
+                        Mono.just(1)
+                    },
+                    recover = { _, _ -> error("Ошибка обогащения не относится к порту") },
+                    enrich = { _, _ -> throw error })
+            ), reply = { it })
 
         StepVerifier.create(chain.execute(0)).expectErrorSatisfies {
             assertSame(error, FailureReport.originalCause(it))
@@ -159,7 +169,8 @@ class ReactiveChainTest {
     fun `отмена доходит до текущего Mono и останавливает цепочку`() {
         val input = TestPublisher.create<Int>()
         val logs = mutableListOf<StepLog>()
-        val chain = patterns(logs).chain("cancel", listOf(
+        val chain = patterns(logs).chain(
+            "cancel", listOf(
             Step.mono<Int, Int>("read", call = { input.mono() }, enrich = Int::plus),
             Step.check("next") { error("Отмена должна остановить цепочку") }
         )) { error("Отмена должна пропустить ответ") }
@@ -174,7 +185,8 @@ class ReactiveChainTest {
         val demand = AtomicLong()
         var cancelled = false
         val replies = mutableListOf<Int>()
-        val chain = patterns().chain("stream", listOf(
+        val chain = patterns().chain(
+            "stream", listOf(
             Step.stream("items", call = { _: Int ->
                 Flux.range(1, 100).doOnRequest { demand.addAndGet(it) }.doOnCancel { cancelled = true }
             }, enrich = Int::plus),
@@ -201,11 +213,12 @@ class ReactiveChainTest {
     @Test
     fun `поток пропускает пустую ветку и передаёт ранее полученный элемент перед ошибкой`() {
         val error = IllegalArgumentException("Поток остановлен")
-        val chain = patterns().chain("many", listOf(
-            Step.stream<Int, Int>("read", call = { state ->
-                if (state < 0) Flux.empty<Int>() else Flux.just(5).concatWith(Flux.error<Int>(error))
-            }, enrich = Int::plus)
-        ), reply = { it })
+        val chain = patterns().chain(
+            "many", listOf(
+                Step.stream<Int, Int>("read", call = { state ->
+                    if (state < 0) Flux.empty<Int>() else Flux.just(5).concatWith(Flux.error<Int>(error))
+                }, enrich = Int::plus)
+            ), reply = { it })
 
         StepVerifier.create(chain.executeAll(Flux.just(-1, 1, 10))).expectNext(6).expectErrorSatisfies {
             assertSame(error, FailureReport.originalCause(it))

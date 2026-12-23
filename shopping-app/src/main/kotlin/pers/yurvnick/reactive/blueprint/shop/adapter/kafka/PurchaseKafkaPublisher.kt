@@ -1,10 +1,10 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.kafka
 
+import org.springframework.kafka.core.KafkaTemplate
+import org.springframework.stereotype.Component
 import pers.yurvnick.reactive.blueprint.core.DeadLetter
 import pers.yurvnick.reactive.blueprint.core.OutboxEvent
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
-import org.springframework.kafka.core.KafkaTemplate
-import org.springframework.stereotype.Component
 import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
 

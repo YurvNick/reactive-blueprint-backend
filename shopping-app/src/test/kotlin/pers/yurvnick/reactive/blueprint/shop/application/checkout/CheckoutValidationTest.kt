@@ -1,13 +1,13 @@
 package pers.yurvnick.reactive.blueprint.shop.application.checkout
 
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
 import pers.yurvnick.reactive.blueprint.core.InvalidCommand
 import pers.yurvnick.reactive.blueprint.core.StateConflict
 import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutState
 import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
 import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutCommand
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Test
 
 internal class CheckoutValidationTest {
     private val command = CheckoutCommand("order-1", "wallet-1")

@@ -1,11 +1,11 @@
 package pers.yurvnick.reactive.blueprint.shop.validation
 
-import pers.yurvnick.reactive.blueprint.shop.dto.BatchRequest
-import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutCommand
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import pers.yurvnick.reactive.blueprint.shop.dto.BatchRequest
+import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutCommand
+import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
 
 class WorkflowValidatorsTest {
     @Test

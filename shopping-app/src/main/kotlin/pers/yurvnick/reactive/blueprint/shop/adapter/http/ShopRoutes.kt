@@ -1,5 +1,7 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.http
 
+import org.springframework.web.reactive.function.server.RouterFunctions
+import org.springframework.web.reactive.function.server.ServerResponse
 import pers.yurvnick.reactive.blueprint.core.AsyncTasks
 import pers.yurvnick.reactive.blueprint.core.FlowBlock
 import pers.yurvnick.reactive.blueprint.core.JsonEndpoints
@@ -10,8 +12,6 @@ import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseReply
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseState
 import pers.yurvnick.reactive.blueprint.shop.validation.ShopValidation
 import pers.yurvnick.reactive.blueprint.starter.BlueprintPatterns
-import org.springframework.web.reactive.function.server.RouterFunctions
-import org.springframework.web.reactive.function.server.ServerResponse
 import java.net.URI
 
 /** Связывает веб-маршруты с сервисами покупки, регистрации задания и чтения. */
@@ -39,8 +39,12 @@ internal fun shopRoutes(
         .POST("/shop/orders/async", endpoints.accepted(PurchaseCommand::class.java) { command ->
             submit.execute(command)
         })
-        .GET("/shop/orders/{id}", endpoints.read { request -> lookupPurchase.execute(LookupContext(request.pathVariable("id"))) })
+        .GET(
+            "/shop/orders/{id}",
+            endpoints.read { request -> lookupPurchase.execute(LookupContext(request.pathVariable("id"))) })
         .GET("/shop/tasks/{id}", endpoints.read { request -> lookupTask.execute(request.pathVariable("id")) })
-        .GET("/shop/results/{id}", endpoints.read { request -> lookupResult.execute(LookupContext(request.pathVariable("id"))) })
+        .GET(
+            "/shop/results/{id}",
+            endpoints.read { request -> lookupResult.execute(LookupContext(request.pathVariable("id"))) })
         .build()
 }

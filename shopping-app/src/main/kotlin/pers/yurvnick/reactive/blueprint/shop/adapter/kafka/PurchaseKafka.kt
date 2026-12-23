@@ -1,21 +1,5 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.kafka
 
-import pers.yurvnick.reactive.blueprint.core.Delivery
-import pers.yurvnick.reactive.blueprint.core.DeliveryFlow
-import pers.yurvnick.reactive.blueprint.core.DeliveryResult
-import pers.yurvnick.reactive.blueprint.core.ExecutionContext
-import pers.yurvnick.reactive.blueprint.shop.dto.KafkaCommandContext
-import pers.yurvnick.reactive.blueprint.shop.dto.KafkaDeliveryContext
-import pers.yurvnick.reactive.blueprint.shop.dto.KafkaPayload
-import pers.yurvnick.reactive.blueprint.shop.dto.KafkaResultContext
-import pers.yurvnick.reactive.blueprint.shop.dto.OutboxDrainContext
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
-import pers.yurvnick.reactive.blueprint.shop.port.PurchaseStore
-import pers.yurvnick.reactive.blueprint.starter.BlueprintPatterns
-import pers.yurvnick.reactive.blueprint.starter.ReactiveChain
-import pers.yurvnick.reactive.blueprint.starter.Step
-import pers.yurvnick.reactive.blueprint.starter.StepRetry
 import org.apache.kafka.clients.admin.NewTopic
 import org.apache.kafka.clients.consumer.Consumer
 import org.apache.kafka.clients.consumer.ConsumerRecord
@@ -27,6 +11,16 @@ import org.springframework.kafka.annotation.EnableKafka
 import org.springframework.kafka.annotation.KafkaListener
 import org.springframework.kafka.config.TopicBuilder
 import org.springframework.scheduling.annotation.Scheduled
+import pers.yurvnick.reactive.blueprint.core.Delivery
+import pers.yurvnick.reactive.blueprint.core.DeliveryFlow
+import pers.yurvnick.reactive.blueprint.core.DeliveryResult
+import pers.yurvnick.reactive.blueprint.core.ExecutionContext
+import pers.yurvnick.reactive.blueprint.shop.dto.*
+import pers.yurvnick.reactive.blueprint.shop.port.PurchaseStore
+import pers.yurvnick.reactive.blueprint.starter.BlueprintPatterns
+import pers.yurvnick.reactive.blueprint.starter.ReactiveChain
+import pers.yurvnick.reactive.blueprint.starter.Step
+import pers.yurvnick.reactive.blueprint.starter.StepRetry
 import reactor.core.publisher.Mono
 import reactor.util.retry.Retry
 import java.time.Duration
@@ -44,11 +38,16 @@ internal const val DEAD_LETTERS = "purchase.dlq"
 @EnableConfigurationProperties(PurchaseKafkaProperties::class)
 internal class PurchaseKafkaConfiguration(private val properties: PurchaseKafkaProperties) {
     /** Топик команд. Ключ сообщения используется для поиска в inbox. */
-    @Bean fun purchaseCommandsTopic(): NewTopic = topic(COMMANDS)
+    @Bean
+    fun purchaseCommandsTopic(): NewTopic = topic(COMMANDS)
+
     /** Топик результатов уже сохранённых покупок. */
-    @Bean fun purchaseResultsTopic(): NewTopic = topic(RESULTS)
+    @Bean
+    fun purchaseResultsTopic(): NewTopic = topic(RESULTS)
+
     /** Топик для сообщений, с которыми обработчик не может продолжить работу. */
-    @Bean fun purchaseDeadLettersTopic(): NewTopic = topic(DEAD_LETTERS)
+    @Bean
+    fun purchaseDeadLettersTopic(): NewTopic = topic(DEAD_LETTERS)
 
     /** Собирает сервисы команды и результата из блоков. Inbox и DLQ используют одну политику отказа. */
     @Bean
@@ -64,10 +63,14 @@ internal class PurchaseKafkaConfiguration(private val properties: PurchaseKafkaP
             blocks = listOf(
                 Step.validate("check-event-id", steps::checkInboxKey),
                 Step.enrich("decode-command", steps::decodeCommand),
-                Step.readOptional("find-inbox-record", whenState = { it.inboxId != null },
-                    call = steps::findExistingPurchase, enrich = { context, purchase -> context.copy(existing = purchase) }),
+                Step.readOptional(
+                    "find-inbox-record",
+                    whenState = { it.inboxId != null },
+                    call = steps::findExistingPurchase,
+                    enrich = { context, purchase -> context.copy(existing = purchase) }),
                 Step.validate("check-repeated-command", steps::checkRepeatedCommand),
-                Step.write("place-purchase", whenState = { it.existing == null },
+                Step.write(
+                    "place-purchase", whenState = { it.existing == null },
                     call = steps::placePurchase, enrich = { context, reply -> context.copy(reply = reply) })
             ),
             result = Step.reply("read-purchase-decision", steps::finishCommand)
@@ -85,7 +88,8 @@ internal class PurchaseKafkaConfiguration(private val properties: PurchaseKafkaP
             blocks = listOf(
                 Step.enrich("decode-result", steps::decodeResult),
                 Step.validate("check-result-id", steps::checkResultKey),
-                Step.write("save-result", retry = StepRetry.idempotent { it is TransientDataAccessException },
+                Step.write(
+                    "save-result", retry = StepRetry.idempotent { it is TransientDataAccessException },
                     call = steps::recordResult, enrich = { context, applied -> context.copy(applied = applied) })
             ),
             result = Step.reply("read-result-decision", steps::finishResult)
@@ -113,7 +117,8 @@ internal class PurchaseKafkaConfiguration(private val properties: PurchaseKafkaP
         store: PurchaseStore,
         publisher: PurchaseKafkaPublisher
     ): PurchaseOutboxWorker {
-        val relay = patterns.relay(store, publish = publisher::publishResult,
+        val relay = patterns.relay(
+            store, publish = publisher::publishResult,
             markSentRetry = StepRetry.idempotent { it is TransientDataAccessException })
         val publication = patterns.service<OutboxDrainContext, String>(
             "publish-outbox",

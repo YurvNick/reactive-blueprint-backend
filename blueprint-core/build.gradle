@@ -8,18 +8,18 @@ plugins {
 sourceSets {
     main {
         kotlin.setSrcDirs([
-            'src/main/kotlin/delivery',
-            'src/main/kotlin/execution',
-            'src/main/kotlin/process',
-            'src/main/kotlin/validation',
-            'src/main/kotlin/web'
+                'src/main/kotlin/delivery',
+                'src/main/kotlin/execution',
+                'src/main/kotlin/process',
+                'src/main/kotlin/validation',
+                'src/main/kotlin/web'
         ])
     }
     test {
         kotlin.setSrcDirs([
-            'src/test/kotlin/delivery',
-            'src/test/kotlin/execution',
-            'src/test/kotlin/process'
+                'src/test/kotlin/delivery',
+                'src/test/kotlin/execution',
+                'src/test/kotlin/process'
         ])
     }
 }

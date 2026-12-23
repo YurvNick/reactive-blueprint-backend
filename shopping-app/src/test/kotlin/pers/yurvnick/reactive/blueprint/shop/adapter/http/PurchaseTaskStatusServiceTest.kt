@@ -1,21 +1,14 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.http
 
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.TaskQueue
-import pers.yurvnick.reactive.blueprint.core.TaskState
-import pers.yurvnick.reactive.blueprint.core.TaskStatus
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
+import pers.yurvnick.reactive.blueprint.core.*
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseReply
 import pers.yurvnick.reactive.blueprint.shop.dto.TaskWaitContext
 import pers.yurvnick.reactive.blueprint.starter.BlueprintPatterns
 import pers.yurvnick.reactive.blueprint.starter.BlueprintRetryClassifier
 import pers.yurvnick.reactive.blueprint.starter.BlueprintStarterProperties
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
 import java.time.Duration

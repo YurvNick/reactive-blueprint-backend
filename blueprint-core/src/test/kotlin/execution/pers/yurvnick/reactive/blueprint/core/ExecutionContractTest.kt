@@ -1,8 +1,6 @@
 package pers.yurvnick.reactive.blueprint.core
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import reactor.core.publisher.Mono
@@ -27,9 +25,11 @@ class ExecutionContractTest {
             val failure = it as FlowFailure
             assertSame(root, failure.cause)
             assertEquals(
-                listOf(ErrorFrame("postgres", "insert", "08001"),
+                listOf(
+                    ErrorFrame("postgres", "insert", "08001"),
                     ErrorFrame("step", "save", "STEP_FAILED"),
-                    ErrorFrame("flow", "create-order", "FLOW_FAILED")),
+                    ErrorFrame("flow", "create-order", "FLOW_FAILED")
+                ),
                 failure.frames
             )
         }.verify()
@@ -62,7 +62,9 @@ class ExecutionContractTest {
         StepVerifier.create(steps.run<String>("flow", "empty") { Mono.empty() }).verifyComplete()
         StepVerifier.create(steps.run<String>("flow", "pending") { Mono.never() })
             .thenCancel().verify()
-        assertEquals(listOf(StepEvent.START, StepEvent.EMPTY, StepEvent.START, StepEvent.CANCEL), records.map { it.event })
+        assertEquals(
+            listOf(StepEvent.START, StepEvent.EMPTY, StepEvent.START, StepEvent.CANCEL),
+            records.map { it.event })
     }
 
     @Test
@@ -99,11 +101,13 @@ class ExecutionContractTest {
         StepVerifier.create(report)
             .then { assertEquals(listOf("first", "second"), started) }
             .then { first.emit("sent") }
-            .expectNext(listOf(
-                Outcome.Accepted("first", "sent"),
-                Outcome.Accepted("second", "ready"),
-                Outcome.Rejected("third", listOf(ErrorFrame("step", "third", "VALUE_REQUIRED")))
-            )).expectComplete().verify(Duration.ofSeconds(2))
+            .expectNext(
+                listOf(
+                    Outcome.Accepted("first", "sent"),
+                    Outcome.Accepted("second", "ready"),
+                    Outcome.Rejected("third", listOf(ErrorFrame("step", "third", "VALUE_REQUIRED")))
+                )
+            ).expectComplete().verify(Duration.ofSeconds(2))
         assertEquals(listOf("first", "second", "third"), started)
     }
 
@@ -124,7 +128,8 @@ class ExecutionContractTest {
             .thenAwait(Duration.ofMillis(1)).expectNext("ok").verifyComplete()
 
         assertEquals(3, attempts.get())
-        assertEquals(listOf("retry-trace", "retry-trace"),
+        assertEquals(
+            listOf("retry-trace", "retry-trace"),
             records.filter { it.event == StepEvent.RETRY }.map { it.correlationId })
     }
 

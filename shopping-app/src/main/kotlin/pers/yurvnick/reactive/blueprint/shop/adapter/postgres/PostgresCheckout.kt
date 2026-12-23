@@ -1,5 +1,12 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.postgres
 
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.dao.OptimisticLockingFailureException
+import org.springframework.data.r2dbc.core.R2dbcEntityOperations
+import org.springframework.data.relational.core.query.Criteria.where
+import org.springframework.data.relational.core.query.Query.query
+import org.springframework.data.relational.core.query.Update.update
+import org.springframework.stereotype.Component
 import pers.yurvnick.reactive.blueprint.core.SagaRejected
 import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.CheckoutEntity
 import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.PaymentEntity
@@ -8,13 +15,6 @@ import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutState
 import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutStatus
 import pers.yurvnick.reactive.blueprint.shop.port.CheckoutJournal
 import pers.yurvnick.reactive.blueprint.shop.port.CheckoutWallet
-import org.springframework.dao.DuplicateKeyException
-import org.springframework.dao.OptimisticLockingFailureException
-import org.springframework.data.r2dbc.core.R2dbcEntityOperations
-import org.springframework.data.relational.core.query.Criteria.where
-import org.springframework.data.relational.core.query.Query.query
-import org.springframework.data.relational.core.query.Update.update
-import org.springframework.stereotype.Component
 import reactor.core.publisher.Mono
 
 /** Ведёт журнал оплаты. Изменение остатка кошелька и запись о платеже фиксируются вместе. */
@@ -57,8 +57,10 @@ internal class PostgresCheckout(
     override fun cancelAuthorization(state: CheckoutState): Mono<Void> = transactions.commit(
         changePayment(state, "VOIDED").flatMap { changed ->
             if (!changed) verifyPayment(state, "VOIDED")
-            else changeBalance(state.walletId, missing = { IllegalStateException("Кошелёк не найден при отмене") }) {
-                balance -> Math.addExact(balance, state.amount)
+            else changeBalance(
+                state.walletId,
+                missing = { IllegalStateException("Кошелёк не найден при отмене") }) { balance ->
+                Math.addExact(balance, state.amount)
             }
         }
     )
@@ -77,8 +79,10 @@ internal class PostgresCheckout(
     }
 
     private fun changePayment(state: CheckoutState, next: String): Mono<Boolean> =
-        entities.update(query(paymentKey(state).and("state").`is`("AUTHORIZED")),
-            update("state", next), PaymentEntity::class.java).map { it == 1L }
+        entities.update(
+            query(paymentKey(state).and("state").`is`("AUTHORIZED")),
+            update("state", next), PaymentEntity::class.java
+        ).map { it == 1L }
 
     private fun verifyPayment(state: CheckoutState, vararg allowed: String): Mono<Void> =
         entities.selectOne(query(paymentKey(state)), PaymentEntity::class.java).filter { it.state in allowed }

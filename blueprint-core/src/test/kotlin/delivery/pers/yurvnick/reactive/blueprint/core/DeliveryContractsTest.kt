@@ -46,7 +46,8 @@ class DeliveryContractsTest {
         StepVerifier.create(flow.handle(event) { Mono.fromRunnable { acknowledged = true } })
             .expectErrorSatisfies {
                 val failure = it as FlowFailure
-                assertEquals(listOf("apply-once", "publish-dlq", "orders"),
+                assertEquals(
+                    listOf("apply-once", "publish-dlq", "orders"),
                     failure.frames.filter { it.component != "operation" }.map { it.operation })
             }.verify()
         assertFalse(acknowledged)
@@ -55,8 +56,10 @@ class DeliveryContractsTest {
     @Test
     @DisplayName("Дубликаты подтверждаются без публикации в DLQ")
     fun `duplicates are acknowledged without invoking DLQ`() {
-        val flow = DeliveryFlow("orders", Inbox<String> { Mono.just(false) },
-            { error("duplicate is an expected result") }, { true }, steps)
+        val flow = DeliveryFlow(
+            "orders", Inbox<String> { Mono.just(false) },
+            { error("duplicate is an expected result") }, { true }, steps
+        )
         StepVerifier.create(flow.handle(event) { Mono.empty() })
             .expectNext(DeliveryResult.DUPLICATE).verifyComplete()
     }
@@ -64,8 +67,10 @@ class DeliveryContractsTest {
     @Test
     @DisplayName("Ошибка вызова ack сохраняет кадры шага и не запускает DLQ")
     fun `throwing ack supplier preserves step frames and never invokes DLQ`() {
-        val flow = DeliveryFlow("orders", Inbox<String> { Mono.just(true) },
-            { error("ack failures belong to the transport") }, { true }, steps)
+        val flow = DeliveryFlow(
+            "orders", Inbox<String> { Mono.just(true) },
+            { error("ack failures belong to the transport") }, { true }, steps
+        )
         StepVerifier.create(flow.handle(event) { error("ack failed before returning a publisher") })
             .expectErrorSatisfies { assertEquals("acknowledge", (it as FlowFailure).frames[1].operation) }.verify()
     }

@@ -1,17 +1,8 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.Delivery
-import pers.yurvnick.reactive.blueprint.core.DeliveryResult
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.FlowBlock
-import pers.yurvnick.reactive.blueprint.core.OutboxEvent
-import pers.yurvnick.reactive.blueprint.core.PendingOutbox
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.StepLog
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
@@ -173,10 +164,12 @@ class PatternBlockCompositionTest {
             .thenRequest(1)
             .expectNext("event-43")
             .expectComplete().verify(timeout)
-        assertEquals(listOf(
-            "publish:event-42", "mark:event-42", "finish:event-42",
-            "publish:event-43", "mark:event-43", "finish:event-43"
-        ), calls)
+        assertEquals(
+            listOf(
+                "publish:event-42", "mark:event-42", "finish:event-42",
+                "publish:event-43", "mark:event-43", "finish:event-43"
+            ), calls
+        )
     }
 
     private fun patterns(logs: MutableList<StepLog> = mutableListOf()): BlueprintPatterns = BlueprintPatterns(

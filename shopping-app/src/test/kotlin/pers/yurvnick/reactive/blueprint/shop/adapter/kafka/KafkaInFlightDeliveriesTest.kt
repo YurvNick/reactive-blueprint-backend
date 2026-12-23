@@ -1,12 +1,12 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.kafka
 
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.apache.kafka.clients.consumer.MockConsumer
 import org.apache.kafka.clients.consumer.OffsetResetStrategy
 import org.apache.kafka.common.TopicPartition
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
 import reactor.test.publisher.TestPublisher

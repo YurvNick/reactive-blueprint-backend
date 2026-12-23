@@ -37,7 +37,8 @@ class RestErrorHandler private constructor(
         val (status, report) = when (original) {
             is ServerWebInputException -> HttpStatus.BAD_REQUEST to FailureReport.from(error, "INVALID_BODY")
             is ResponseStatusException -> original.statusCode to
-                FailureReport.from(error, "HTTP_${original.statusCode.value()}")
+                    FailureReport.from(error, "HTTP_${original.statusCode.value()}")
+
             else -> classify(error, original)
         }
         if (status.is5xxServerError) {
@@ -60,6 +61,7 @@ class RestErrorHandler private constructor(
         return when {
             adapterCode != null && (classification == null || classification.kind == ErrorKind.UNAVAILABLE) ->
                 HttpStatus.SERVICE_UNAVAILABLE to ErrorClassification(adapterCode, ErrorKind.UNAVAILABLE).report(error)
+
             classification != null -> classification.kind.httpStatus() to classification.report(error)
             else -> HttpStatus.INTERNAL_SERVER_ERROR to FailureReport.from(error, "REQUEST_FAILED")
         }

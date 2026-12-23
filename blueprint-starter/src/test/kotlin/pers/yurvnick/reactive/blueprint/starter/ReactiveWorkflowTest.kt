@@ -1,14 +1,11 @@
 package pers.yurvnick.reactive.blueprint.starter
 
+import org.junit.jupiter.api.Assertions.*
+import org.junit.jupiter.api.Test
 import pers.yurvnick.reactive.blueprint.core.ExecutionContext
 import pers.yurvnick.reactive.blueprint.core.FlowFailure
 import pers.yurvnick.reactive.blueprint.core.StepExecutor
 import pers.yurvnick.reactive.blueprint.core.StepLog
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Test
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
 import java.time.Duration

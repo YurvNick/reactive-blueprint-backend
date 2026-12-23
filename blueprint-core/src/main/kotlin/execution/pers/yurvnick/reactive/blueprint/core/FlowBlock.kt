@@ -23,6 +23,7 @@ class FlowBlock<I : Any, O : Any> internal constructor(
     internal class MonoCall<I : Any, O : Any>(
         val run: (StepExecutor, String, I) -> Mono<O>
     ) : Operation<I, O>
+
     internal class StreamCall<I : Any, O : Any>(
         val run: (StepExecutor, String, I) -> Flux<O>
     ) : Operation<I, O>
@@ -41,9 +42,11 @@ class FlowBlock<I : Any, O : Any> internal constructor(
             val value = input(state)
             (skip?.invoke(value) ?: call.call(value))?.let { enrich(state, it) }
         }
+
         is MonoCall -> composed(name) { flow, state ->
             execute(flow, this@FlowBlock, input(state)).map { enrich(state, it) }
         }
+
         is StreamCall -> composedStream(name) { flow, state ->
             executeStream(flow, this@FlowBlock, input(state)).map { enrich(state, it) }
         }
@@ -189,6 +192,7 @@ internal fun <I : Any, O : Any> FlowBlock<I, O>.afterExecution(action: (O) -> Un
         is FlowBlock.MonoCall -> FlowBlock.MonoCall<I, O> { executor, flow, input ->
             call.run(executor, flow, input).doOnNext(action)
         }
+
         is FlowBlock.StreamCall -> FlowBlock.StreamCall<I, O> { executor, flow, input ->
             call.run(executor, flow, input).doOnNext(action)
         }

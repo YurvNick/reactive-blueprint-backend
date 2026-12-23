@@ -1,32 +1,6 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.AsyncTasks
-import pers.yurvnick.reactive.blueprint.core.AtomicOutboxWrite
-import pers.yurvnick.reactive.blueprint.core.CacheAside
-import pers.yurvnick.reactive.blueprint.core.CachePort
-import pers.yurvnick.reactive.blueprint.core.DeadLetters
-import pers.yurvnick.reactive.blueprint.core.Delivery
-import pers.yurvnick.reactive.blueprint.core.DeliveryFlow
-import pers.yurvnick.reactive.blueprint.core.Effect
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.FlowFailure
-import pers.yurvnick.reactive.blueprint.core.FlowBlock
-import pers.yurvnick.reactive.blueprint.core.Inbox
-import pers.yurvnick.reactive.blueprint.core.IndependentResults
-import pers.yurvnick.reactive.blueprint.core.OutboxEvent
-import pers.yurvnick.reactive.blueprint.core.OutboxRelay
-import pers.yurvnick.reactive.blueprint.core.PendingOutbox
-import pers.yurvnick.reactive.blueprint.core.Polling
-import pers.yurvnick.reactive.blueprint.core.Reconciliation
-import pers.yurvnick.reactive.blueprint.core.RetryPolicy
-import pers.yurvnick.reactive.blueprint.core.Saga
-import pers.yurvnick.reactive.blueprint.core.SagaAction
-import pers.yurvnick.reactive.blueprint.core.SagaStep
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.TaskQueue
-import pers.yurvnick.reactive.blueprint.core.TransactionalOutbox
-import pers.yurvnick.reactive.blueprint.core.TransactionalOutboxResult
-import pers.yurvnick.reactive.blueprint.core.Versioned
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Mono
 import java.time.Duration
 
@@ -86,8 +60,10 @@ open class BlueprintPatterns(
      * Чтобы задать свои правила для всего приложения, переопределите этот метод в своём бине.
      */
     open fun retry(specification: StepRetry): RetryPolicy =
-        RetryPolicy(properties.retry.maxRetries, properties.retry.firstBackoff,
-            specification.transient ?: classifier::isTransient, properties.retry.jitter)
+        RetryPolicy(
+            properties.retry.maxRetries, properties.retry.firstBackoff,
+            specification.transient ?: classifier::isTransient, properties.retry.jitter
+        )
 
     /**
      * Собирает обработку входящего сообщения с журналом inbox и отправкой отказов в DLQ.

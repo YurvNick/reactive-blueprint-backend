@@ -1,11 +1,11 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.kafka
 
-import pers.yurvnick.reactive.blueprint.core.ErrorResolver
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.FlowFailure
 import org.apache.kafka.clients.consumer.ConsumerRecord
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import pers.yurvnick.reactive.blueprint.core.ErrorResolver
+import pers.yurvnick.reactive.blueprint.core.FailureReport
+import pers.yurvnick.reactive.blueprint.core.FlowFailure
 
 /**
  * Граница ошибок Kafka. Отделяет неисправимые команды от сбоев чтения, коммита и

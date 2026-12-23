@@ -15,16 +15,17 @@ import java.util.concurrent.ConcurrentHashMap
 internal class KafkaInFlightDeliveries {
     private val active = ConcurrentHashMap<Assignment, Sinks.One<Void>>()
 
-    fun track(consumer: Consumer<*, *>, record: ConsumerRecord<*, *>, action: () -> Mono<Void>): Mono<Void> = Mono.defer {
-        val partition = TopicPartition(record.topic(), record.partition())
-        val assignment = Assignment(consumer, partition)
-        val stopped = Sinks.one<Void>()
-        check(active.putIfAbsent(assignment, stopped) == null) { "В партиции $partition уже выполняется запись" }
-        val revoked = stopped.asMono().then(Mono.error<Void> { KafkaPartitionRevoked(partition) })
-        Mono.firstWithSignal(revoked, Mono.defer(action))
-            .doOnTerminate { active.remove(assignment, stopped) }
-            .doOnCancel { active.remove(assignment, stopped) }
-    }
+    fun track(consumer: Consumer<*, *>, record: ConsumerRecord<*, *>, action: () -> Mono<Void>): Mono<Void> =
+        Mono.defer {
+            val partition = TopicPartition(record.topic(), record.partition())
+            val assignment = Assignment(consumer, partition)
+            val stopped = Sinks.one<Void>()
+            check(active.putIfAbsent(assignment, stopped) == null) { "В партиции $partition уже выполняется запись" }
+            val revoked = stopped.asMono().then(Mono.error<Void> { KafkaPartitionRevoked(partition) })
+            Mono.firstWithSignal(revoked, Mono.defer(action))
+                .doOnTerminate { active.remove(assignment, stopped) }
+                .doOnCancel { active.remove(assignment, stopped) }
+        }
 
     fun cancel(consumer: Consumer<*, *>, partitions: Collection<TopicPartition>) {
         partitions.forEach { partition -> active.remove(Assignment(consumer, partition))?.tryEmitEmpty() }

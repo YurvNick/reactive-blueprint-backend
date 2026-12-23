@@ -1,5 +1,8 @@
 package pers.yurvnick.reactive.blueprint.shop.config
 
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.dao.TransientDataAccessException
 import pers.yurvnick.reactive.blueprint.core.FlowBlock
 import pers.yurvnick.reactive.blueprint.core.Saga
 import pers.yurvnick.reactive.blueprint.core.SagaStep
@@ -16,9 +19,6 @@ import pers.yurvnick.reactive.blueprint.shop.validation.WalletIdValidator
 import pers.yurvnick.reactive.blueprint.starter.BlueprintPatterns
 import pers.yurvnick.reactive.blueprint.starter.Step
 import pers.yurvnick.reactive.blueprint.starter.StepRetry
-import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Configuration
-import org.springframework.dao.TransientDataAccessException
 
 /** Собирает сценарий оплаты из проверок, портов кошелька и резерва. */
 @Configuration(proxyBeanMethods = false)
@@ -70,7 +70,11 @@ internal class CheckoutConfiguration {
 }
 
 /** Задаёт порядок резерва и списания. При подтверждённом отказе сага отменяет выполненные действия в обратном порядке. */
-internal fun checkoutSaga(patterns: BlueprintPatterns, inventory: ProductReservations, wallet: CheckoutWallet): Saga<CheckoutState> {
+internal fun checkoutSaga(
+    patterns: BlueprintPatterns,
+    inventory: ProductReservations,
+    wallet: CheckoutWallet
+): Saga<CheckoutState> {
     val safeWalletWrite = patterns.retry(StepRetry.idempotent { it is TransientDataAccessException })
     return patterns.saga(
         "shop-checkout",
@@ -80,7 +84,11 @@ internal fun checkoutSaga(patterns: BlueprintPatterns, inventory: ProductReserva
         ),
         SagaStep(
             apply = FlowBlock.effect("authorize-payment", retry = safeWalletWrite, call = wallet::authorize),
-            compensate = FlowBlock.effect("undo-authorize-payment", retry = safeWalletWrite, call = wallet::cancelAuthorization)
+            compensate = FlowBlock.effect(
+                "undo-authorize-payment",
+                retry = safeWalletWrite,
+                call = wallet::cancelAuthorization
+            )
         ),
         SagaStep(
             apply = FlowBlock.effect("capture-payment", retry = safeWalletWrite, call = wallet::capture)

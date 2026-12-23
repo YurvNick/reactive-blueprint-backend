@@ -1,8 +1,5 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.ErrorClassification
-import pers.yurvnick.reactive.blueprint.core.ErrorClassifier
-import pers.yurvnick.reactive.blueprint.core.ErrorKind
 import com.datastax.oss.driver.api.core.AllNodesFailedException
 import com.datastax.oss.driver.api.core.DriverException
 import com.datastax.oss.driver.api.core.DriverTimeoutException
@@ -23,15 +20,13 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
-import org.springframework.data.cassandra.CassandraConnectionFailureException
-import org.springframework.data.cassandra.CassandraDriverTimeoutException
-import org.springframework.data.cassandra.CassandraInsufficientReplicasAvailableException
-import org.springframework.data.cassandra.CassandraReadTimeoutException
-import org.springframework.data.cassandra.CassandraWriteTimeoutException
+import org.springframework.data.cassandra.*
 import org.springframework.data.redis.RedisConnectionFailureException
 import org.springframework.data.redis.RedisSystemException
-import java.util.Collections
-import java.util.IdentityHashMap
+import pers.yurvnick.reactive.blueprint.core.ErrorClassification
+import pers.yurvnick.reactive.blueprint.core.ErrorClassifier
+import pers.yurvnick.reactive.blueprint.core.ErrorKind
+import java.util.*
 
 /** Помечает правила стартера, чтобы их можно было применить после правил приложения. */
 internal class InfrastructureErrorClassifier(private val rule: ErrorClassifier) : ErrorClassifier by rule
@@ -57,8 +52,8 @@ internal object InfrastructureErrorClassifiers {
             error.causes().filterIsInstance<PostgresqlException>().firstOrNull()?.let { postgres ->
                 val state = postgres.errorDetails.code
                 val unavailable = postgres is R2dbcTransientException ||
-                    (state == null && postgres is R2dbcNonTransientResourceException) ||
-                    state in temporaryPostgresStates
+                        (state == null && postgres is R2dbcNonTransientResourceException) ||
+                        state in temporaryPostgresStates
                 dependencyError("POSTGRES", unavailable)
             }
         }
@@ -70,11 +65,14 @@ internal object InfrastructureErrorClassifiers {
         @Bean
         fun blueprintCassandraDriverErrors(): ErrorClassifier = InfrastructureErrorClassifier { error ->
             error.causes().filterIsInstance<DriverException>().firstOrNull()?.let { cassandra ->
-                dependencyError("CASSANDRA", when (cassandra) {
-                    is DriverTimeoutException, is AllNodesFailedException, is UnavailableException,
-                    is ReadTimeoutException, is WriteTimeoutException, is OverloadedException -> true
-                    else -> false
-                })
+                dependencyError(
+                    "CASSANDRA", when (cassandra) {
+                        is DriverTimeoutException, is AllNodesFailedException, is UnavailableException,
+                        is ReadTimeoutException, is WriteTimeoutException, is OverloadedException -> true
+
+                        else -> false
+                    }
+                )
             }
         }
     }
@@ -90,6 +88,7 @@ internal object InfrastructureErrorClassifiers {
                     is CassandraConnectionFailureException, is CassandraDriverTimeoutException,
                     is CassandraInsufficientReplicasAvailableException, is CassandraReadTimeoutException,
                     is CassandraWriteTimeoutException -> dependencyError("CASSANDRA", unavailable = true)
+
                     else -> null
                 }
             }

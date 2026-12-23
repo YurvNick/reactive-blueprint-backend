@@ -1,15 +1,11 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.Effect
-import pers.yurvnick.reactive.blueprint.core.ExecutionContext
-import pers.yurvnick.reactive.blueprint.core.FlowBlock
-import pers.yurvnick.reactive.blueprint.core.RetryPolicy
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
 import kotlinx.coroutines.reactor.awaitSingle
 import kotlinx.coroutines.reactor.awaitSingleOrNull
 import kotlinx.coroutines.reactor.mono
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Mono
-import java.util.UUID
+import java.util.*
 
 /**
  * Сценарий, в котором обычный Kotlin сочетается с реактивным вводом-выводом. Вызовите порт
@@ -43,7 +39,8 @@ class ReactiveWorkflow<I : Any, O : Any> internal constructor(
 
     private fun execute(using: StepExecutor, input: I, correlationId: String?): Mono<O> =
         using.flowWithContext(name) { inherited ->
-            val execution = correlationId?.let(::ExecutionContext) ?: inherited ?: ExecutionContext(UUID.randomUUID().toString())
+            val execution =
+                correlationId?.let(::ExecutionContext) ?: inherited ?: ExecutionContext(UUID.randomUUID().toString())
             val steps = WorkflowSteps(name, execution, using, retryPolicy)
             execution.propagate(mono { steps.action(input) })
         }

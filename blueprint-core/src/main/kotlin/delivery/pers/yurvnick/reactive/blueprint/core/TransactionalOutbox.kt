@@ -128,6 +128,7 @@ interface PendingOutbox<E> {
      * приложения обеспечивает хранилище.
      */
     fun pending(limit: Int): Flux<OutboxEvent<E>>
+
     /** Отмечает событие [id] как отправленное. Завершается после фиксации отметки. */
     fun markSent(id: String): Mono<Void>
 }

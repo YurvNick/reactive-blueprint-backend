@@ -7,6 +7,7 @@ import reactor.core.publisher.Mono
 sealed interface Outcome<out T> {
     /** Идентификатор исходной строки или операции. */
     val operation: String
+
     /**
      * Операция завершилась успешно.
      *
@@ -14,6 +15,7 @@ sealed interface Outcome<out T> {
      * @property value Полученное значение.
      */
     data class Accepted<T>(override val operation: String, val value: T) : Outcome<T>
+
     /**
      * Операция завершилась ошибкой или без обязательного результата.
      *

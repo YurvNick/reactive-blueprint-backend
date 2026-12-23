@@ -1,8 +1,5 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.kafka
 
-import pers.yurvnick.reactive.blueprint.shop.dto.KafkaPayload
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.apache.kafka.clients.consumer.Consumer
 import org.apache.kafka.clients.consumer.ConsumerConfig
@@ -21,6 +18,9 @@ import org.springframework.kafka.core.DefaultKafkaConsumerFactory
 import org.springframework.kafka.listener.ConsumerAwareRebalanceListener
 import org.springframework.kafka.listener.ContainerProperties
 import org.springframework.kafka.support.serializer.JsonDeserializer
+import pers.yurvnick.reactive.blueprint.shop.dto.KafkaPayload
+import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
+import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
 import java.util.function.Supplier
 
 /** Фиксирует формат каждого топика и порядок асинхронного подтверждения сообщений. */
@@ -70,7 +70,7 @@ internal class KafkaListenerConfiguration(
                     if (partitions.size > 1) {
                         logger.warn(
                             "Одному потребителю назначены партиции {}. Пока они обслуживаются вместе, " +
-                                "повтор в одной партиции задерживает остальные. Проверьте SHOP_KAFKA_PARTITIONS.",
+                                    "повтор в одной партиции задерживает остальные. Проверьте SHOP_KAFKA_PARTITIONS.",
                             partitions
                         )
                     }

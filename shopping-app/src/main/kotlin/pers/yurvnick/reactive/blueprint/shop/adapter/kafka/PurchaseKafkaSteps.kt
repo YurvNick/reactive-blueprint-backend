@@ -1,16 +1,12 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.kafka
 
+import org.springframework.stereotype.Component
 import pers.yurvnick.reactive.blueprint.core.InvalidCommand
 import pers.yurvnick.reactive.blueprint.core.StateConflict
 import pers.yurvnick.reactive.blueprint.shop.application.PurchaseService
 import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
-import pers.yurvnick.reactive.blueprint.shop.dto.KafkaCommandContext
-import pers.yurvnick.reactive.blueprint.shop.dto.KafkaPayload
-import pers.yurvnick.reactive.blueprint.shop.dto.KafkaResultContext
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseReply
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseState
+import pers.yurvnick.reactive.blueprint.shop.dto.*
 import pers.yurvnick.reactive.blueprint.shop.port.PurchaseStore
-import org.springframework.stereotype.Component
 import reactor.core.publisher.Mono
 
 /** Шаги обработки событий Kafka. Конфигурация задаёт порядок их вызова и повторы. */

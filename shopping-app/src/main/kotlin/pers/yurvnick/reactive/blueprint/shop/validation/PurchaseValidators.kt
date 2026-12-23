@@ -1,11 +1,11 @@
 package pers.yurvnick.reactive.blueprint.shop.validation
 
+import org.springframework.stereotype.Component
 import pers.yurvnick.reactive.blueprint.core.Validation
 import pers.yurvnick.reactive.blueprint.core.Validator
 import pers.yurvnick.reactive.blueprint.core.Violation
 import pers.yurvnick.reactive.blueprint.shop.domain.CatalogItem
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
-import org.springframework.stereotype.Component
 
 /** Проверяет идентификатор покупки. Он входит в адрес заказа и помогает распознать повтор команды. */
 @Component

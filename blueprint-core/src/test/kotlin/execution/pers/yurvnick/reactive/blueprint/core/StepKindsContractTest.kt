@@ -1,8 +1,6 @@
 package pers.yurvnick.reactive.blueprint.core
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import reactor.core.publisher.Flux
@@ -75,8 +73,10 @@ class StepKindsContractTest {
         StepVerifier.create(steps.effect("outbox", "publish") { Mono.empty() }).verifyComplete()
         StepVerifier.create(steps.run<String>("outbox", "lookup") { Mono.empty() }).verifyComplete()
 
-        assertEquals(listOf(StepEvent.START, StepEvent.SUCCESS, StepEvent.START, StepEvent.EMPTY),
-            records.map(StepLog::event))
+        assertEquals(
+            listOf(StepEvent.START, StepEvent.SUCCESS, StepEvent.START, StepEvent.EMPTY),
+            records.map(StepLog::event)
+        )
     }
 
     @Test

@@ -12,7 +12,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      test: [ "CMD-SHELL", "pg_isready -U shop -d shop" ]
       interval: 3s
       timeout: 5s
       retries: 20
@@ -28,7 +28,7 @@ services:
     volumes:
       - cassandra-data:/var/lib/cassandra
     healthcheck:
-      test: ["CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local'"]
+      test: [ "CMD-SHELL", "cqlsh -e 'SELECT release_version FROM system.local'" ]
       interval: 5s
       timeout: 5s
       retries: 36
@@ -41,15 +41,15 @@ services:
         condition: service_healthy
     volumes:
       - ./cassandra/schema.cql:/schema.cql:ro
-    entrypoint: ["cqlsh", "cassandra", "-f", "/schema.cql"]
+    entrypoint: [ "cqlsh", "cassandra", "-f", "/schema.cql" ]
 
   redis:
     image: redis:7.4-alpine
-    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    command: [ "redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru" ]
     ports:
       - "127.0.0.1:6379:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 3s
       timeout: 3s
       retries: 10
@@ -76,7 +76,7 @@ services:
     volumes:
       - kafka-data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"]
+      test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list" ]
       interval: 5s
       timeout: 10s
       retries: 20

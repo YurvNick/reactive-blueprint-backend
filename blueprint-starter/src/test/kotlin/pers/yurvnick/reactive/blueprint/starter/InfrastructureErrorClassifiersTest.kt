@@ -1,9 +1,5 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.ErrorClassification
-import pers.yurvnick.reactive.blueprint.core.ErrorClassifier
-import pers.yurvnick.reactive.blueprint.core.ErrorKind
-import pers.yurvnick.reactive.blueprint.core.ErrorResolver
 import com.datastax.oss.driver.api.core.DriverTimeoutException
 import io.lettuce.core.RedisCommandTimeoutException
 import io.r2dbc.postgresql.api.ErrorDetails
@@ -26,6 +22,10 @@ import org.springframework.dao.QueryTimeoutException
 import org.springframework.data.cassandra.CassandraConnectionFailureException
 import org.springframework.data.redis.RedisConnectionFailureException
 import org.springframework.data.redis.RedisSystemException
+import pers.yurvnick.reactive.blueprint.core.ErrorClassification
+import pers.yurvnick.reactive.blueprint.core.ErrorClassifier
+import pers.yurvnick.reactive.blueprint.core.ErrorKind
+import pers.yurvnick.reactive.blueprint.core.ErrorResolver
 import java.util.concurrent.CompletionException
 
 class InfrastructureErrorClassifiersTest {
@@ -45,8 +45,10 @@ class InfrastructureErrorClassifiersTest {
         context.run { app ->
             val resolver = app.getBean(ErrorResolver::class.java)
             cases.forEach { (failure, dependency) ->
-                assertEquals(ErrorClassification("${dependency}_TEMPORARILY_UNAVAILABLE", ErrorKind.UNAVAILABLE),
-                    resolver.classify(failure))
+                assertEquals(
+                    ErrorClassification("${dependency}_TEMPORARILY_UNAVAILABLE", ErrorKind.UNAVAILABLE),
+                    resolver.classify(failure)
+                )
             }
         }
     }
@@ -71,8 +73,14 @@ class InfrastructureErrorClassifiersTest {
     fun `сначала работают правила приложения в порядке Order затем правила драйверов`() {
         context.withUserConfiguration(CustomErrorRules::class.java).run { app ->
             val resolver = app.getBean(ErrorResolver::class.java)
-            assertEquals(ErrorClassification("SHOP_TIMEOUT", ErrorKind.UNAVAILABLE), resolver.classify(TimeoutException()))
-            assertEquals(ErrorClassification("KAFKA_FAILED", ErrorKind.INTERNAL), resolver.classify(SerializationException()))
+            assertEquals(
+                ErrorClassification("SHOP_TIMEOUT", ErrorKind.UNAVAILABLE),
+                resolver.classify(TimeoutException())
+            )
+            assertEquals(
+                ErrorClassification("KAFKA_FAILED", ErrorKind.INTERNAL),
+                resolver.classify(SerializationException())
+            )
         }
     }
 
@@ -103,7 +111,8 @@ class InfrastructureErrorClassifiersTest {
         }
     }
 
-    private class PostgresError(private val state: String) : R2dbcException("driver details", state), PostgresqlException {
+    private class PostgresError(private val state: String) : R2dbcException("driver details", state),
+        PostgresqlException {
         override fun getErrorDetails(): ErrorDetails = ErrorDetails.fromCodeAndMessage(state, "driver details")
     }
 }

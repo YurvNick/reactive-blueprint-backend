@@ -45,6 +45,7 @@ internal class PurchaseSteps(
             val write = checkNotNull(context.write)
             PurchaseReply(write.purchase.orderId, PurchaseState.CONFIRMED, write.purchase.totalMinor, write.applied)
         }
+
         is PurchaseDecision.Review ->
             PurchaseReply(decision.purchase.orderId, PurchaseState.REVIEW_REQUIRED, decision.purchase.totalMinor)
     }

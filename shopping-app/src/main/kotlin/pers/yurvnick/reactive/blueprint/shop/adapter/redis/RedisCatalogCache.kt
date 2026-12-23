@@ -1,7 +1,5 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.redis
 
-import pers.yurvnick.reactive.blueprint.core.CachePort
-import pers.yurvnick.reactive.blueprint.shop.domain.CatalogItem
 import com.fasterxml.jackson.databind.ObjectMapper
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory
@@ -10,6 +8,8 @@ import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer
 import org.springframework.data.redis.serializer.RedisSerializationContext
 import org.springframework.data.redis.serializer.StringRedisSerializer
 import org.springframework.stereotype.Component
+import pers.yurvnick.reactive.blueprint.core.CachePort
+import pers.yurvnick.reactive.blueprint.shop.domain.CatalogItem
 import reactor.core.publisher.Mono
 import java.time.Duration
 

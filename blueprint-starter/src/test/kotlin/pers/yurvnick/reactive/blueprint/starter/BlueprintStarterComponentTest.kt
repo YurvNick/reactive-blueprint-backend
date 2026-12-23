@@ -1,15 +1,11 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.ExecutionContext
-import pers.yurvnick.reactive.blueprint.core.FlowFailure
-import pers.yurvnick.reactive.blueprint.core.StepEvent
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.StepLog
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
 import java.time.Duration
@@ -32,18 +28,19 @@ class BlueprintStarterComponentTest {
             assertSame(own, beans.getBean(StepExecutor::class.java))
             val factory = beans.getBean(BlueprintPatterns::class.java)
             var loads = 0
-            val chain = factory.chain("component-purchase", listOf(
-                Step.reactive("load", StepRetry.readOnly { it is IllegalStateException }) { state: Int ->
-                    if (++loads == 1) Mono.error(IllegalStateException("Временная ошибка"))
-                    else Mono.just(state + 10)
-                },
-                object : Step.Sync<Int>("override-validation") {
-                    override fun run(context: StepContext<Int>): Int = context.state * 2
-                },
-                Step.effect("not-required", whenState = { it < 0 }) {
-                    error("Пропускаемый шаг вызван")
-                }
-            ), reply = { value -> "Покупка: $value" })
+            val chain = factory.chain(
+                "component-purchase", listOf(
+                    Step.reactive("load", StepRetry.readOnly { it is IllegalStateException }) { state: Int ->
+                        if (++loads == 1) Mono.error(IllegalStateException("Временная ошибка"))
+                        else Mono.just(state + 10)
+                    },
+                    object : Step.Sync<Int>("override-validation") {
+                        override fun run(context: StepContext<Int>): Int = context.state * 2
+                    },
+                    Step.effect("not-required", whenState = { it < 0 }) {
+                        error("Пропускаемый шаг вызван")
+                    }
+                ), reply = { value -> "Покупка: $value" })
 
             StepVerifier.withVirtualTime { ExecutionContext("request-42").propagate(chain.execute(1)) }
                 .thenAwait(Duration.ofMillis(10)).expectNext("Покупка: 22")
@@ -75,7 +72,8 @@ class BlueprintStarterComponentTest {
             val factory = beans.getBean(BlueprintPatterns::class.java)
             val calls = mutableListOf<String>()
             var saves = 0
-            val chain = factory.chain("save", listOf(
+            val chain = factory.chain(
+                "save", listOf(
                 Step.syncContext<Int>("prepare") { state -> state.state + 1 },
                 Step.effectContext("save", StepRetry.idempotent { it is IllegalStateException }) {
                     calls += "запись ${it.state}"
@@ -97,7 +95,10 @@ class BlueprintStarterComponentTest {
             assertEquals(true, classifier.isTransient(java.net.ConnectException()))
             assertEquals(true, classifier.isTransient(httpFailure(503)))
             assertEquals(false, classifier.isTransient(httpFailure(404)))
-            assertEquals(false, classifier.isTransient(pers.yurvnick.reactive.blueprint.core.InvalidCommand("UNKNOWN_PRODUCT")))
+            assertEquals(
+                false,
+                classifier.isTransient(pers.yurvnick.reactive.blueprint.core.InvalidCommand("UNKNOWN_PRODUCT"))
+            )
         }
     }
 

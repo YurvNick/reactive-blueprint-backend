@@ -1,9 +1,9 @@
 package pers.yurvnick.reactive.blueprint.shop.dto
 
+import com.fasterxml.jackson.annotation.JsonProperty
 import pers.yurvnick.reactive.blueprint.core.Outcome
 import pers.yurvnick.reactive.blueprint.core.RepairResult
 import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
-import com.fasterxml.jackson.annotation.JsonProperty
 
 /** Запрос на покупку. Цену магазин берёт из каталога. */
 data class PurchaseCommand(val orderId: String, val sku: String, val quantity: Int)

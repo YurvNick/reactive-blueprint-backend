@@ -1,5 +1,11 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.postgres
 
+import com.fasterxml.jackson.databind.ObjectMapper
+import org.springframework.data.domain.Sort
+import org.springframework.data.r2dbc.core.R2dbcEntityOperations
+import org.springframework.data.relational.core.query.Criteria.where
+import org.springframework.data.relational.core.query.Query.query
+import org.springframework.data.relational.core.query.Update.update
 import pers.yurvnick.reactive.blueprint.core.FailureReport
 import pers.yurvnick.reactive.blueprint.core.TaskState
 import pers.yurvnick.reactive.blueprint.core.TaskStatus
@@ -9,17 +15,12 @@ import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseReply
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseState
 import pers.yurvnick.reactive.blueprint.shop.port.PurchaseTasks
-import com.fasterxml.jackson.databind.ObjectMapper
-import org.springframework.data.domain.Sort
-import org.springframework.data.r2dbc.core.R2dbcEntityOperations
-import org.springframework.data.relational.core.query.Criteria.where
-import org.springframework.data.relational.core.query.Query.query
-import org.springframework.data.relational.core.query.Update.update
 import reactor.core.publisher.Mono
-import java.util.UUID
+import java.util.*
 
 /** Хранит задания в PostgreSQL. После истечения аренды задание снова доступно для обработчика. */
-class R2dbcPurchaseTasks(private val entities: R2dbcEntityOperations, private val mapper: ObjectMapper) : PurchaseTasks {
+class R2dbcPurchaseTasks(private val entities: R2dbcEntityOperations, private val mapper: ObjectMapper) :
+    PurchaseTasks {
     override fun enqueue(command: PurchaseCommand): Mono<String> = Mono.defer {
         val id = UUID.randomUUID().toString()
         entities.insert(TaskEntity(id, command.orderId, command.sku, command.quantity, TaskState.PENDING.name))
@@ -29,7 +30,12 @@ class R2dbcPurchaseTasks(private val entities: R2dbcEntityOperations, private va
     override fun status(id: String): Mono<TaskStatus<PurchaseReply>> =
         entities.selectOne(query(where("id").`is`(id)), TaskEntity::class.java).map { task ->
             val reply = task.replyState?.let {
-                PurchaseReply(task.orderId, PurchaseState.valueOf(it), checkNotNull(task.totalMinor), checkNotNull(task.applied))
+                PurchaseReply(
+                    task.orderId,
+                    PurchaseState.valueOf(it),
+                    checkNotNull(task.totalMinor),
+                    checkNotNull(task.applied)
+                )
             }
             val failure = task.failureReport?.let { mapper.readValue(it, FailureReport::class.java) }
             TaskStatus(TaskState.valueOf(task.state), reply, failure)

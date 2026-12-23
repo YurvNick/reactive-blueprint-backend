@@ -1,16 +1,9 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.CodedFailure
-import pers.yurvnick.reactive.blueprint.core.Effect
-import pers.yurvnick.reactive.blueprint.core.ExecutionContext
-import pers.yurvnick.reactive.blueprint.core.FlowBlock
-import pers.yurvnick.reactive.blueprint.core.FlowFailure
-import pers.yurvnick.reactive.blueprint.core.RetryPolicy
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.onlyWhen
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
-import java.util.UUID
+import java.util.*
 
 /**
  * Реактивный сервис, собранный из [FlowBlock]. Каждый блок получает текущий DTO и может
@@ -131,20 +124,33 @@ class ReactiveChain<S : Any, R : Any> private constructor(
         ): FlowBlock<StepContext<S>, StepContext<S>> {
             val block: FlowBlock<StepContext<S>, StepContext<S>> = when (step) {
                 is Step.Sync -> FlowBlock.sync(step.name) { context -> context.copy(state = step.run(context)) }
-                is Step.Reactive -> FlowBlock.mono(step.name, step.retry?.let(retryPolicy), step.retry.effect()) { context ->
+                is Step.Reactive -> FlowBlock.mono(
+                    step.name,
+                    step.retry?.let(retryPolicy),
+                    step.retry.effect()
+                ) { context ->
                     step.run(context).switchIfEmpty(Mono.error { StepValueRequired(step.name) })
                         .map { context.copy(state = it) }
                 }
+
                 is Step.Port<S, *> -> port(step, retryPolicy)
-                is Step.EffectOnly -> FlowBlock.effect(step.name, step.retry?.let(retryPolicy), step.retry.effect(), step::run)
+                is Step.EffectOnly -> FlowBlock.effect(
+                    step.name,
+                    step.retry?.let(retryPolicy),
+                    step.retry.effect(),
+                    step::run
+                )
+
                 is Step.Stream -> FlowBlock.stream(step.name) { context ->
                     step.call(context.state).map { context.copy(state = it) }
                 }
+
                 is Step.Branch -> FlowBlock.composed(step.name) { _, context ->
                     step.chain.execute(this, context.state, null)
                         .switchIfEmpty(Mono.error { StepValueRequired(step.name) })
                         .map { context.copy(state = it) }
                 }
+
                 is Step.Embedded<S, *, *> -> return embedded(step)
             }
             return block.onlyWhen(step::shouldRun)
@@ -168,7 +174,9 @@ class ReactiveChain<S : Any, R : Any> private constructor(
             step.name,
             block = step.block,
             input = { context -> step.input(context.state) },
-            emptyFailure = if (step.optional) null else { { StepValueRequired(step.name) } },
+            emptyFailure = if (step.optional) null else {
+                { StepValueRequired(step.name) }
+            },
             recover = recoverContext(step.recover)
         ) { context, value -> context.copy(state = step.enrich(context.state, value)) }
 

@@ -1,10 +1,10 @@
 package pers.yurvnick.reactive.blueprint.shop.validation
 
+import org.springframework.stereotype.Component
 import pers.yurvnick.reactive.blueprint.core.Validator
 import pers.yurvnick.reactive.blueprint.core.Violation
 import pers.yurvnick.reactive.blueprint.shop.dto.BatchRequest
 import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutCommand
-import org.springframework.stereotype.Component
 
 /** Ограничивает размер пакета до запуска обработки. */
 @Component

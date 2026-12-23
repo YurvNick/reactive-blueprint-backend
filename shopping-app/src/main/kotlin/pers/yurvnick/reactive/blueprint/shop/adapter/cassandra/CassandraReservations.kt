@@ -1,10 +1,5 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.cassandra
 
-import pers.yurvnick.reactive.blueprint.core.SagaRejected
-import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.ReservationEntity
-import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.ReservationState
-import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutState
-import pers.yurvnick.reactive.blueprint.shop.port.ProductReservations
 import com.datastax.oss.driver.api.core.DefaultConsistencyLevel.SERIAL
 import org.springframework.data.cassandra.core.InsertOptions
 import org.springframework.data.cassandra.core.ReactiveCassandraOperations
@@ -14,6 +9,11 @@ import org.springframework.data.cassandra.core.query.Criteria.where
 import org.springframework.data.cassandra.core.query.Query.query
 import org.springframework.data.cassandra.core.query.Update.update
 import org.springframework.stereotype.Component
+import pers.yurvnick.reactive.blueprint.core.SagaRejected
+import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.ReservationEntity
+import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.ReservationState
+import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutState
+import pers.yurvnick.reactive.blueprint.shop.port.ProductReservations
 import reactor.core.publisher.Mono
 
 /** Резерв привязан к заказу. Условные записи в Cassandra защищают его от повторного создания или снятия. */
@@ -24,6 +24,7 @@ internal class CassandraReservations(private val cassandra: ReactiveCassandraOpe
         .ifCondition(where("state").`is`(ReservationState.RESERVED.name))
         .serialConsistencyLevel(SERIAL)
         .build()
+
     // После отказа условной записи читаем актуальное состояние с учётом параллельных операций.
     private val readOptions = QueryOptions.builder().consistencyLevel(SERIAL).idempotent(true).build()
 

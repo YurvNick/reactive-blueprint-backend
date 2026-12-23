@@ -1,5 +1,12 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.postgres
 
+import org.springframework.dao.DuplicateKeyException
+import org.springframework.data.domain.Sort
+import org.springframework.data.r2dbc.core.R2dbcEntityOperations
+import org.springframework.data.relational.core.query.Criteria.where
+import org.springframework.data.relational.core.query.Query.query
+import org.springframework.data.relational.core.query.Update.update
+import org.springframework.stereotype.Component
 import pers.yurvnick.reactive.blueprint.core.OutboxEvent
 import pers.yurvnick.reactive.blueprint.core.StateConflict
 import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.InboxEntity
@@ -10,13 +17,6 @@ import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
 import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseWrite
 import pers.yurvnick.reactive.blueprint.shop.port.PurchaseStore
-import org.springframework.dao.DuplicateKeyException
-import org.springframework.data.domain.Sort
-import org.springframework.data.r2dbc.core.R2dbcEntityOperations
-import org.springframework.data.relational.core.query.Criteria.where
-import org.springframework.data.relational.core.query.Query.query
-import org.springframework.data.relational.core.query.Update.update
-import org.springframework.stereotype.Component
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 
@@ -52,8 +52,10 @@ internal class R2dbcPurchaseStore(
 
     /** Читает пачку событий и одним запросом загружает связанные покупки. Порядок задаёт номер в outbox. */
     override fun pending(limit: Int): Flux<OutboxEvent<PurchaseResult>> =
-        entities.select(query(where("sent").`is`(false)).sort(Sort.by("sequenceNo")).limit(limit),
-            OutboxEntity::class.java).collectList().flatMapMany { batch ->
+        entities.select(
+            query(where("sent").`is`(false)).sort(Sort.by("sequenceNo")).limit(limit),
+            OutboxEntity::class.java
+        ).collectList().flatMapMany { batch ->
             if (batch.isEmpty()) Flux.empty()
             else {
                 val ids = batch.map(OutboxEntity::orderId).distinct()
@@ -73,8 +75,12 @@ internal class R2dbcPurchaseStore(
 
     override fun recordResult(result: PurchaseResult): Mono<Boolean> {
         val purchase = result.purchase
-        return entities.insert(PurchaseResultEntity(result.eventId, purchase.orderId, purchase.sku,
-            purchase.quantity, purchase.totalMinor)).thenReturn(true)
+        return entities.insert(
+            PurchaseResultEntity(
+                result.eventId, purchase.orderId, purchase.sku,
+                purchase.quantity, purchase.totalMinor
+            )
+        ).thenReturn(true)
             .onErrorResume(DuplicateKeyException::class.java) {
                 this.result(result.eventId).map { existing ->
                     if (existing != result) throw StateConflict("PURCHASE_RESULT_CONFLICT")
@@ -91,7 +97,8 @@ internal class R2dbcPurchaseStore(
         val entity = PurchaseEntity(purchase.orderId, purchase.sku, purchase.quantity, purchase.totalMinor)
         return transactions.insertIfAbsent(entities.insert(entity)).flatMap { inserted ->
             if (!inserted) samePurchase(purchase)
-            else entities.insert(OutboxEntity(eventId, purchase.orderId)).thenReturn(PurchaseWrite(purchase, applied = true))
+            else entities.insert(OutboxEntity(eventId, purchase.orderId))
+                .thenReturn(PurchaseWrite(purchase, applied = true))
         }
     }
 

@@ -1,68 +1,28 @@
 package pers.yurvnick.reactive.blueprint.shop.integration
 
-import pers.yurvnick.reactive.blueprint.core.DeadLetter
-import pers.yurvnick.reactive.blueprint.core.ErrorClassification
-import pers.yurvnick.reactive.blueprint.core.ErrorKind
-import pers.yurvnick.reactive.blueprint.core.ErrorResolver
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.OutboxEvent
-import pers.yurvnick.reactive.blueprint.core.RepairResult
-import pers.yurvnick.reactive.blueprint.core.SagaRejected
-import pers.yurvnick.reactive.blueprint.core.TaskAccepted
-import pers.yurvnick.reactive.blueprint.core.TaskState
-import pers.yurvnick.reactive.blueprint.core.TaskStatus
-import pers.yurvnick.reactive.blueprint.shop.ShopApplication
-import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.CatalogItemEntity
-import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.ReservationEntity
-import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.ReservationState
-import pers.yurvnick.reactive.blueprint.shop.adapter.kafka.COMMANDS
-import pers.yurvnick.reactive.blueprint.shop.adapter.kafka.DEAD_LETTERS
-import pers.yurvnick.reactive.blueprint.shop.adapter.kafka.RESULTS
-import pers.yurvnick.reactive.blueprint.shop.adapter.kafka.KafkaErrorHandler
-import pers.yurvnick.reactive.blueprint.shop.adapter.kafka.PurchaseKafkaPublisher
-import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.OutboxEntity
-import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.PurchaseEntity
-import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.PurchaseResultEntity
-import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.WalletEntity
-import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutState
-import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
-import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutStatus
-import pers.yurvnick.reactive.blueprint.shop.dto.BatchReply
-import pers.yurvnick.reactive.blueprint.shop.dto.BatchRequest
-import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutCommand
-import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutReply
-import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutStatusReply
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseReply
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseState
-import pers.yurvnick.reactive.blueprint.shop.dto.ReconcileReply
-import pers.yurvnick.reactive.blueprint.shop.dto.ReconcileRequest
-import pers.yurvnick.reactive.blueprint.shop.port.ProductReservations
-import pers.yurvnick.reactive.blueprint.shop.port.PurchaseStore
 import com.fasterxml.jackson.databind.ObjectMapper
-import java.time.Duration
-import java.util.UUID
-import java.util.concurrent.TimeUnit
 import org.apache.kafka.clients.admin.Admin
 import org.apache.kafka.clients.consumer.ConsumerConfig
-import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.clients.consumer.ConsumerRecord
+import org.apache.kafka.clients.consumer.KafkaConsumer
 import org.apache.kafka.clients.producer.KafkaProducer
 import org.apache.kafka.clients.producer.ProducerConfig
 import org.apache.kafka.clients.producer.ProducerRecord
 import org.apache.kafka.common.TopicPartition
+import org.apache.kafka.common.serialization.ByteArraySerializer
 import org.apache.kafka.common.serialization.StringDeserializer
 import org.apache.kafka.common.serialization.StringSerializer
-import org.apache.kafka.common.serialization.ByteArraySerializer
 import org.awaitility.Awaitility.await
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mockito.doAnswer
+import org.mockito.Mockito.mockingDetails
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.core.ParameterizedTypeReference
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.data.cassandra.core.ReactiveCassandraOperations
 import org.springframework.data.r2dbc.core.R2dbcEntityOperations
@@ -72,15 +32,10 @@ import org.springframework.data.relational.core.query.Update.update
 import org.springframework.http.MediaType
 import org.springframework.kafka.core.KafkaTemplate
 import org.springframework.kafka.support.serializer.JsonDeserializer
-import org.springframework.core.ParameterizedTypeReference
-import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
-import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.eq
-import org.mockito.Mockito.doAnswer
-import org.mockito.Mockito.mockingDetails
 import org.springframework.test.annotation.DirtiesContext
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.testcontainers.DockerClientFactory
 import org.testcontainers.cassandra.CassandraContainer
@@ -90,26 +45,55 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.kafka.KafkaContainer
 import org.testcontainers.utility.DockerImageName
+import pers.yurvnick.reactive.blueprint.core.*
+import pers.yurvnick.reactive.blueprint.shop.ShopApplication
+import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.CatalogItemEntity
+import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.ReservationEntity
+import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.ReservationState
+import pers.yurvnick.reactive.blueprint.shop.adapter.kafka.*
+import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.OutboxEntity
+import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.PurchaseEntity
+import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.PurchaseResultEntity
+import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.WalletEntity
+import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutState
+import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutStatus
+import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
+import pers.yurvnick.reactive.blueprint.shop.dto.*
+import pers.yurvnick.reactive.blueprint.shop.port.ProductReservations
+import pers.yurvnick.reactive.blueprint.shop.port.PurchaseStore
 import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
 import reactor.test.StepVerifier
+import java.time.Duration
+import java.util.*
+import java.util.concurrent.TimeUnit
 
 /** Проверяет покупку, кэш каталога, резерв и подтверждение сообщений на реальных сервисах. */
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(classes = [ShopApplication::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class PurchaseIntegrationTest {
-    @LocalServerPort private var port: Int = 0
+    @LocalServerPort
+    private var port: Int = 0
 
-    @Autowired private lateinit var producer: KafkaTemplate<Any, Any>
-    @Autowired private lateinit var mapper: ObjectMapper
-    @Autowired private lateinit var errors: ErrorResolver
-    @MockitoSpyBean private lateinit var kafkaErrors: KafkaErrorHandler
-    @MockitoSpyBean private lateinit var kafkaPublisher: PurchaseKafkaPublisher
-    @Autowired private lateinit var purchases: R2dbcEntityOperations
-    @Autowired private lateinit var cassandraData: ReactiveCassandraOperations
-    @Autowired private lateinit var purchaseStore: PurchaseStore
-    @Autowired private lateinit var reservations: ProductReservations
+    @Autowired
+    private lateinit var producer: KafkaTemplate<Any, Any>
+    @Autowired
+    private lateinit var mapper: ObjectMapper
+    @Autowired
+    private lateinit var errors: ErrorResolver
+    @MockitoSpyBean
+    private lateinit var kafkaErrors: KafkaErrorHandler
+    @MockitoSpyBean
+    private lateinit var kafkaPublisher: PurchaseKafkaPublisher
+    @Autowired
+    private lateinit var purchases: R2dbcEntityOperations
+    @Autowired
+    private lateinit var cassandraData: ReactiveCassandraOperations
+    @Autowired
+    private lateinit var purchaseStore: PurchaseStore
+    @Autowired
+    private lateinit var reservations: ProductReservations
 
     private val http: WebTestClient
         get() = WebTestClient.bindToServer().baseUrl("http://127.0.0.1:$port").build()
@@ -137,7 +121,10 @@ class PurchaseIntegrationTest {
             val replay = producer.send(RESULTS, "purchase-completed-kafka-purchase", result)
                 .get(10, TimeUnit.SECONDS).recordMetadata
             awaitCommit("blueprint-purchase-results", replay.topic(), replay.partition(), replay.offset())
-            assertEquals(1L, checkNotNull(purchases.count(resultByKey, PurchaseResultEntity::class.java).block(timeout)))
+            assertEquals(
+                1L,
+                checkNotNull(purchases.count(resultByKey, PurchaseResultEntity::class.java).block(timeout))
+            )
 
             consume(DEAD_LETTERS, DeadLetter::class.java).use { dead ->
                 val changed = command.copy(quantity = 3)
@@ -173,8 +160,12 @@ class PurchaseIntegrationTest {
             try {
                 assertEquals("PURCHASE_QUANTITY_INVALID", checkNotNull(ready.asMono().block(timeout)).code)
                 Admin.create(mapOf("bootstrap.servers" to kafka.bootstrapServers)).use { admin ->
-                    assertTrue(committedOffset(admin, "blueprint-purchase-commands",
-                        TopicPartition(record.topic(), record.partition())) <= record.offset())
+                    assertTrue(
+                        committedOffset(
+                            admin, "blueprint-purchase-commands",
+                            TopicPartition(record.topic(), record.partition())
+                        ) <= record.offset()
+                    )
                 }
             } finally {
                 release.tryEmitEmpty()
@@ -190,8 +181,10 @@ class PurchaseIntegrationTest {
     fun `кафка направляет нечитаемый формат в DLQ и продолжает обработку`() {
         val key = "malformed-kafka-wire"
         consume(DEAD_LETTERS, DeadLetter::class.java).use { dead ->
-            KafkaProducer(mapOf(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG to kafka.bootstrapServers),
-                StringSerializer(), ByteArraySerializer()).use { raw ->
+            KafkaProducer(
+                mapOf(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG to kafka.bootstrapServers),
+                StringSerializer(), ByteArraySerializer()
+            ).use { raw ->
                 val record = raw.send(ProducerRecord(COMMANDS, key, byteArrayOf(123))).get(10, TimeUnit.SECONDS)
                 assertEquals("PURCHASE_EVENT_INVALID", receive(dead, key).code)
                 awaitCommit("blueprint-purchase-commands", record.topic(), record.partition(), record.offset())
@@ -206,11 +199,13 @@ class PurchaseIntegrationTest {
             .expectStatus().isCreated.expectBody(PurchaseReply::class.java).value { assertEquals(4500L, it.totalMinor) }
         http.post().uri("/shop/orders").contentType(MediaType.APPLICATION_JSON)
             .bodyValue(PurchaseCommand("review-purchase", "camera", 1)).exchange()
-            .expectStatus().isOk.expectBody(PurchaseReply::class.java).value { assertEquals(PurchaseState.REVIEW_REQUIRED, it.state) }
+            .expectStatus().isOk.expectBody(PurchaseReply::class.java)
+            .value { assertEquals(PurchaseState.REVIEW_REQUIRED, it.state) }
         http.get().uri("/shop/orders/review-purchase").exchange().expectStatus().isNotFound
         http.post().uri("/shop/orders").contentType(MediaType.APPLICATION_JSON)
             .bodyValue(PurchaseCommand("invalid-purchase", "book", 0)).exchange()
-            .expectStatus().isEqualTo(422).expectBody(FailureReport::class.java).value { assertEquals("PURCHASE_QUANTITY_INVALID", it.code) }
+            .expectStatus().isEqualTo(422).expectBody(FailureReport::class.java)
+            .value { assertEquals("PURCHASE_QUANTITY_INVALID", it.code) }
         http.get().uri("/shop/orders/invalid-purchase").exchange().expectStatus().isNotFound
     }
 
@@ -235,7 +230,8 @@ class PurchaseIntegrationTest {
             assertTrue(outbox?.sent == true, "Outbox должен отметить событие как отправленное")
         }
 
-        val projectionBeforeDryRun = checkNotNull(purchases.selectOne(byEventId, PurchaseResultEntity::class.java).block(timeout))
+        val projectionBeforeDryRun =
+            checkNotNull(purchases.selectOne(byEventId, PurchaseResultEntity::class.java).block(timeout))
         reconcile(orderId, dryRun = true, state = RepairResult.MATCHED)
         // Сравниваем всю строку PostgreSQL, включая её ревизию.
         StepVerifier.create(purchases.selectOne(byEventId, PurchaseResultEntity::class.java))
@@ -268,8 +264,10 @@ class PurchaseIntegrationTest {
         val pending = whileContainerPaused(kafka) {
             submitAndAwaitPurchase(command, expected.purchase.totalMinor)
             StepVerifier.create(publicationFailure.asMono()).assertNext { failure ->
-                assertEquals(ErrorClassification("KAFKA_TEMPORARILY_UNAVAILABLE", ErrorKind.UNAVAILABLE),
-                    errors.classify(failure))
+                assertEquals(
+                    ErrorClassification("KAFKA_TEMPORARILY_UNAVAILABLE", ErrorKind.UNAVAILABLE),
+                    errors.classify(failure)
+                )
             }.expectComplete().verify(Duration.ofSeconds(15))
 
             val outbox = checkNotNull(purchases.selectOne(byEventId, OutboxEntity::class.java).block(timeout))
@@ -281,7 +279,10 @@ class PurchaseIntegrationTest {
         val received = consume(RESULTS, PurchaseResult::class.java).use { client -> receive(client, eventId) }
         assertEquals(expected, received)
         await().atMost(Duration.ofSeconds(15)).untilAsserted {
-            assertEquals(pending.copy(sent = true), purchases.selectOne(byEventId, OutboxEntity::class.java).block(timeout))
+            assertEquals(
+                pending.copy(sent = true),
+                purchases.selectOne(byEventId, OutboxEntity::class.java).block(timeout)
+            )
             http.get().uri("/shop/results/$eventId").exchange()
                 .expectStatus().isOk.expectBody(PurchaseResult::class.java).isEqualTo(expected)
         }
@@ -301,7 +302,8 @@ class PurchaseIntegrationTest {
         val expected = PurchaseResult(Purchase(orderId, "book", 2, 3000))
         val eventId = expected.eventId
         val byEventId = query(where("eventId").`is`(eventId))
-        val projection = PurchaseResultEntity(eventId, orderId, command.sku, command.quantity, expected.purchase.totalMinor)
+        val projection =
+            PurchaseResultEntity(eventId, orderId, command.sku, command.quantity, expected.purchase.totalMinor)
         val resultsGroup = "blueprint-purchase-results"
 
         consume(RESULTS, PurchaseResult::class.java).use { client ->
@@ -310,7 +312,10 @@ class PurchaseIntegrationTest {
                 val first = receiveRecord(client, eventId)
                 assertEquals(expected, first.value())
                 awaitCommit(resultsGroup, first.topic(), first.partition(), first.offset())
-                assertEquals(projection, purchases.selectOne(byEventId, PurchaseResultEntity::class.java).block(timeout))
+                assertEquals(
+                    projection,
+                    purchases.selectOne(byEventId, PurchaseResultEntity::class.java).block(timeout)
+                )
                 assertFalse(checkNotNull(purchases.selectOne(byEventId, OutboxEntity::class.java).block(timeout)).sent)
 
                 // Один poll мог загрузить обе записи. Продолжаем чтение сразу после первого смещения.
@@ -396,8 +401,8 @@ class PurchaseIntegrationTest {
                 await().atMost(Duration.ofSeconds(15)).until {
                     mockingDetails(kafkaErrors).invocations.count { call ->
                         call.method.name == "reportRetry" &&
-                            (call.arguments[0] as? ConsumerRecord<*, *>)?.key() == key &&
-                            errors.classify(call.arguments[2] as Throwable) == unavailable
+                                (call.arguments[0] as? ConsumerRecord<*, *>)?.key() == key &&
+                                errors.classify(call.arguments[2] as Throwable) == unavailable
                     } >= 2
                 }
 
@@ -476,21 +481,29 @@ class PurchaseIntegrationTest {
             await().atMost(Duration.ofSeconds(15)).until {
                 mockingDetails(kafkaErrors).invocations.count { call ->
                     call.method.name == "reportRetry" && (call.arguments[0] as? ConsumerRecord<*, *>)?.key() == OUTBOX_RETRY_KEY &&
-                        generateSequence(call.arguments[2] as Throwable) { it.cause }.any { it is DuplicateKeyException }
+                            generateSequence(call.arguments[2] as Throwable) { it.cause }.any { it is DuplicateKeyException }
                 } >= 2
             }
 
             val group = "blueprint-purchase-commands"
             val independentOrder = Purchase("kafka-other-partition", "book", 3, 4500)
-            val independent = producer.send(COMMANDS, 1, independentOrder.orderId,
-                PurchaseCommand(independentOrder.orderId, independentOrder.sku, independentOrder.quantity))
+            val independent = producer.send(
+                COMMANDS, 1, independentOrder.orderId,
+                PurchaseCommand(independentOrder.orderId, independentOrder.sku, independentOrder.quantity)
+            )
                 .get(10, TimeUnit.SECONDS).recordMetadata
             awaitCommit(group, independent.topic(), independent.partition(), independent.offset())
             StepVerifier.create(purchaseStore.find(independentOrder.orderId))
                 .expectNext(independentOrder).expectComplete().verify(timeout)
 
             Admin.create(mapOf("bootstrap.servers" to kafka.bootstrapServers)).use { admin ->
-                assertTrue(committedOffset(admin, group, TopicPartition(record.topic(), record.partition())) <= record.offset())
+                assertTrue(
+                    committedOffset(
+                        admin,
+                        group,
+                        TopicPartition(record.topic(), record.partition())
+                    ) <= record.offset()
+                )
             }
             StepVerifier.create(purchaseStore.find(purchase.orderId)).expectComplete().verify(timeout)
             StepVerifier.create(purchaseStore.findByInbox(OUTBOX_RETRY_KEY)).expectComplete().verify(timeout)
@@ -534,11 +547,15 @@ class PurchaseIntegrationTest {
     @Test
     fun `пакет возвращает частичный результат по строкам`() {
         http.post().uri("/shop/orders/batch").contentType(MediaType.APPLICATION_JSON)
-            .bodyValue(BatchRequest(listOf(
-                PurchaseCommand("batch-book", "book", 1),
-                PurchaseCommand("batch-invalid", "book", 0),
-                PurchaseCommand("batch-camera", "camera", 1)
-            ))).exchange().expectStatus().isOk.expectBody(BatchReply::class.java).value { reply ->
+            .bodyValue(
+                BatchRequest(
+                    listOf(
+                        PurchaseCommand("batch-book", "book", 1),
+                        PurchaseCommand("batch-invalid", "book", 0),
+                        PurchaseCommand("batch-camera", "camera", 1)
+                    )
+                )
+            ).exchange().expectStatus().isOk.expectBody(BatchReply::class.java).value { reply ->
                 assertEquals(1, reply.accepted)
                 assertEquals(1, reply.review)
                 assertEquals("2", reply.rejected.single().operation)
@@ -585,9 +602,11 @@ class PurchaseIntegrationTest {
 
         http.post().uri("/shop/checkout").contentType(MediaType.APPLICATION_JSON)
             .bodyValue(CheckoutCommand("checkout-paid", "funded-wallet")).exchange()
-            .expectStatus().isOk.expectBody(CheckoutReply::class.java).isEqualTo(CheckoutReply("checkout-paid", CheckoutStatus.PAID))
+            .expectStatus().isOk.expectBody(CheckoutReply::class.java)
+            .isEqualTo(CheckoutReply("checkout-paid", CheckoutStatus.PAID))
         http.get().uri("/shop/checkout/checkout-paid").exchange()
-            .expectStatus().isOk.expectBody(CheckoutStatusReply::class.java).isEqualTo(CheckoutStatusReply("checkout-paid", CheckoutStatus.PAID))
+            .expectStatus().isOk.expectBody(CheckoutStatusReply::class.java)
+            .isEqualTo(CheckoutStatusReply("checkout-paid", CheckoutStatus.PAID))
 
         http.post().uri("/shop/checkout").contentType(MediaType.APPLICATION_JSON)
             .bodyValue(CheckoutCommand("checkout-poor", "empty-wallet")).exchange()
@@ -607,16 +626,20 @@ class PurchaseIntegrationTest {
 
         StepVerifier.create(reservations.reserve(checkout).then(reservations.reserve(checkout)))
             .expectComplete().verify(timeout)
-        assertEquals(ReservationEntity(checkout.orderId, "book", 2, ReservationState.RESERVED),
-            reservation(checkout.orderId))
+        assertEquals(
+            ReservationEntity(checkout.orderId, "book", 2, ReservationState.RESERVED),
+            reservation(checkout.orderId)
+        )
 
         StepVerifier.create(reservations.reserve(checkout.copy(quantity = 3)))
             .expectErrorMatches { it is SagaRejected && it.code == "RESERVATION_CONFLICT" }.verify(timeout)
 
         StepVerifier.create(reservations.release(checkout).then(reservations.release(checkout)))
             .expectComplete().verify(timeout)
-        assertEquals(ReservationEntity(checkout.orderId, "book", 2, ReservationState.RELEASED),
-            reservation(checkout.orderId))
+        assertEquals(
+            ReservationEntity(checkout.orderId, "book", 2, ReservationState.RELEASED),
+            reservation(checkout.orderId)
+        )
     }
 
     private fun outboxSequence(eventId: String): Long = checkNotNull(
@@ -640,7 +663,10 @@ class PurchaseIntegrationTest {
             http.get().uri("$statusPath/await").exchange()
                 .expectStatus().isOk.expectBody(taskStatusType).value { status ->
                     assertEquals(TaskState.SUCCEEDED, status.state)
-                    assertEquals(PurchaseReply(command.orderId, PurchaseState.CONFIRMED, totalMinor, applied = true), status.result)
+                    assertEquals(
+                        PurchaseReply(command.orderId, PurchaseState.CONFIRMED, totalMinor, applied = true),
+                        status.result
+                    )
                 }
         }
     }
@@ -693,7 +719,11 @@ class PurchaseIntegrationTest {
             ConsumerConfig.ENABLE_AUTO_COMMIT_CONFIG to false,
             ConsumerConfig.AUTO_OFFSET_RESET_CONFIG to "earliest"
         )
-        return KafkaConsumer(props, StringDeserializer(), JsonDeserializer(type, mapper, false)).also { it.subscribe(listOf(topic)) }
+        return KafkaConsumer(props, StringDeserializer(), JsonDeserializer(type, mapper, false)).also {
+            it.subscribe(
+                listOf(topic)
+            )
+        }
     }
 
     private fun <T : Any> receive(client: KafkaConsumer<String, T>, key: String): T =

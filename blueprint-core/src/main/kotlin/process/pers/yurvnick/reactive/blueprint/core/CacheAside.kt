@@ -6,6 +6,7 @@ import reactor.core.publisher.Mono
 interface CachePort<K, V : Any> {
     /** Возвращает найденное значение. Пустой [Mono] означает, что записи в кэше нет. */
     fun find(key: K): Mono<V>
+
     /** Завершается после записи значения. Если кэш не подтвердил запись, передаёт ошибку. */
     fun put(key: K, value: V): Mono<Void>
 }

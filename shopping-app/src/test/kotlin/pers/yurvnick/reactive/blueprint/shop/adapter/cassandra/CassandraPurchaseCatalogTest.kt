@@ -1,8 +1,5 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.cassandra
 
-import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.CatalogItemEntity
-import pers.yurvnick.reactive.blueprint.shop.domain.CatalogItem
-import pers.yurvnick.reactive.blueprint.shop.port.CatalogTemporarilyUnavailable
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
@@ -12,6 +9,9 @@ import org.springframework.data.cassandra.core.ReactiveCassandraOperations
 import org.springframework.data.cassandra.core.cql.QueryOptions
 import org.springframework.data.cassandra.core.query.Criteria.where
 import org.springframework.data.cassandra.core.query.Query.query
+import pers.yurvnick.reactive.blueprint.shop.adapter.cassandra.entity.CatalogItemEntity
+import pers.yurvnick.reactive.blueprint.shop.domain.CatalogItem
+import pers.yurvnick.reactive.blueprint.shop.port.CatalogTemporarilyUnavailable
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
 import java.time.Duration

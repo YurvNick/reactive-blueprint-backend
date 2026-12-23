@@ -1,12 +1,12 @@
 package pers.yurvnick.reactive.blueprint.shop.config
 
-import pers.yurvnick.reactive.blueprint.core.LogLevel
-import pers.yurvnick.reactive.blueprint.core.LoggingPolicy
-import pers.yurvnick.reactive.blueprint.core.StepEvent
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import pers.yurvnick.reactive.blueprint.core.LogLevel
+import pers.yurvnick.reactive.blueprint.core.LoggingPolicy
+import pers.yurvnick.reactive.blueprint.core.StepEvent
 
 /** Уровни журнала для шагов HTTP, Kafka и фоновой обработки. */
 @ConfigurationProperties("blueprint.logging")

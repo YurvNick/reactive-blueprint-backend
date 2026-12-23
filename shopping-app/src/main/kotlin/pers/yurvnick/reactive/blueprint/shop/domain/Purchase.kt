@@ -9,6 +9,7 @@ data class Purchase(val orderId: String, val sku: String, val quantity: Int, val
 /** Покупка либо готова к записи, либо требует проверки оператором. */
 sealed interface PurchaseDecision {
     val purchase: Purchase
+
     data class Confirm(override val purchase: Purchase) : PurchaseDecision
     data class Review(override val purchase: Purchase) : PurchaseDecision
 }

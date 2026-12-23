@@ -1,11 +1,13 @@
 package pers.yurvnick.reactive.blueprint.shop.config
 
-import pers.yurvnick.reactive.blueprint.core.AsyncTasks
-import pers.yurvnick.reactive.blueprint.core.CachePort
-import pers.yurvnick.reactive.blueprint.core.FlowBlock
-import pers.yurvnick.reactive.blueprint.core.JsonEndpoints
-import pers.yurvnick.reactive.blueprint.core.OutboxEvent
-import pers.yurvnick.reactive.blueprint.core.asBlock
+import com.fasterxml.jackson.databind.ObjectMapper
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.dao.TransientDataAccessException
+import org.springframework.data.r2dbc.core.R2dbcEntityOperations
+import org.springframework.scheduling.annotation.EnableScheduling
+import pers.yurvnick.reactive.blueprint.core.*
 import pers.yurvnick.reactive.blueprint.shop.adapter.http.shopRoutes
 import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.R2dbcPurchaseTasks
 import pers.yurvnick.reactive.blueprint.shop.adapter.redis.ShopCacheProperties
@@ -13,11 +15,7 @@ import pers.yurvnick.reactive.blueprint.shop.application.PurchaseService
 import pers.yurvnick.reactive.blueprint.shop.application.PurchaseSteps
 import pers.yurvnick.reactive.blueprint.shop.domain.CatalogItem
 import pers.yurvnick.reactive.blueprint.shop.domain.PurchaseRules
-import pers.yurvnick.reactive.blueprint.shop.dto.ConfirmedPurchase
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseContext
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseReply
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
+import pers.yurvnick.reactive.blueprint.shop.dto.*
 import pers.yurvnick.reactive.blueprint.shop.port.CatalogTemporarilyUnavailable
 import pers.yurvnick.reactive.blueprint.shop.port.PurchaseCatalog
 import pers.yurvnick.reactive.blueprint.shop.port.PurchaseStore
@@ -26,13 +24,6 @@ import pers.yurvnick.reactive.blueprint.shop.validation.ShopValidation
 import pers.yurvnick.reactive.blueprint.starter.BlueprintPatterns
 import pers.yurvnick.reactive.blueprint.starter.Step
 import pers.yurvnick.reactive.blueprint.starter.StepRetry
-import com.fasterxml.jackson.databind.ObjectMapper
-import org.springframework.boot.context.properties.EnableConfigurationProperties
-import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Configuration
-import org.springframework.dao.TransientDataAccessException
-import org.springframework.data.r2dbc.core.R2dbcEntityOperations
-import org.springframework.scheduling.annotation.EnableScheduling
 
 /** Связывает сценарий покупки, каталог, очередь заданий и HTTP-маршруты. */
 @Configuration(proxyBeanMethods = false)
@@ -46,7 +37,8 @@ internal class ShopConfiguration {
         source: PurchaseCatalog,
         port: CachePort<String, CatalogItem>
     ): FlowBlock<String, CatalogItem> =
-        patterns.cacheAside(port, source::item, recoverable = { false },
+        patterns.cacheAside(
+            port, source::item, recoverable = { false },
             sourceReadRetry = StepRetry.readOnly { it is CatalogTemporarilyUnavailable })
             .asBlock("catalog-cache")
 
@@ -102,9 +94,12 @@ internal class ShopConfiguration {
 
     /** Квитанция возвращается только после регистрации задачи; чтение статуса безопасно повторять. */
     @Bean
-    fun purchaseTasksTemplate(patterns: BlueprintPatterns, tasks: PurchaseTasks): AsyncTasks<PurchaseCommand, PurchaseReply> =
-        patterns.asyncTasks(tasks, statusRetry = StepRetry.readOnly { it is TransientDataAccessException }) {
-            id -> "/shop/tasks/$id"
+    fun purchaseTasksTemplate(
+        patterns: BlueprintPatterns,
+        tasks: PurchaseTasks
+    ): AsyncTasks<PurchaseCommand, PurchaseReply> =
+        patterns.asyncTasks(tasks, statusRetry = StepRetry.readOnly { it is TransientDataAccessException }) { id ->
+            "/shop/tasks/$id"
         }
 
     @Bean

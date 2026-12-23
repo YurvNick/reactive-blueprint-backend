@@ -1,8 +1,6 @@
 package pers.yurvnick.reactive.blueprint.core
 
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import reactor.core.publisher.Mono
@@ -18,26 +16,28 @@ class ProcessContractsTest {
     @DisplayName("Сага отменяет выполненные блоки в обратном порядке и пропускает невыполненные")
     fun `confirmed rejection compensates in reverse order even when one undo fails`() {
         val calls = mutableListOf<String>()
-        val saga = Saga.fromBlocks("checkout", listOf(
-            SagaStep(
-                FlowBlock.effect<String>("create") { Mono.empty() },
-                FlowBlock.effect<String>("undo-create") { Mono.fromRunnable { calls += "cancel" } }
-            ),
-            SagaStep(
-                FlowBlock.effect<String>("reserve") { Mono.empty() },
-                FlowBlock.effect<String>("undo-reserve") {
-                    Mono.fromRunnable {
-                        calls += "release"
-                        error("warehousing failure")
+        val saga = Saga.fromBlocks(
+            "checkout", listOf(
+                SagaStep(
+                    FlowBlock.effect<String>("create") { Mono.empty() },
+                    FlowBlock.effect<String>("undo-create") { Mono.fromRunnable { calls += "cancel" } }
+                ),
+                SagaStep(
+                    FlowBlock.effect<String>("reserve") { Mono.empty() },
+                    FlowBlock.effect<String>("undo-reserve") {
+                        Mono.fromRunnable {
+                            calls += "release"
+                            error("warehousing failure")
+                        }
                     }
-                }
-            ),
-            SagaStep(
-                FlowBlock.effect<String>("optional") { error("skip expected") }.onlyWhen { false },
-                FlowBlock.effect<String>("undo-optional") { Mono.fromRunnable { calls += "undo skipped" } }
-            ),
-            SagaStep(FlowBlock.effect<String>("pay") { Mono.error(SagaRejected("DECLINED")) })
-        ), steps)
+                ),
+                SagaStep(
+                    FlowBlock.effect<String>("optional") { error("skip expected") }.onlyWhen { false },
+                    FlowBlock.effect<String>("undo-optional") { Mono.fromRunnable { calls += "undo skipped" } }
+                ),
+                SagaStep(FlowBlock.effect<String>("pay") { Mono.error(SagaRejected("DECLINED")) })
+            ), steps
+        )
 
         StepVerifier.create(saga.run("42")).expectErrorSatisfies {
             val failure = it as FlowFailure
@@ -51,13 +51,18 @@ class ProcessContractsTest {
     @DisplayName("Неизвестный результат требует сверки, автоматический откат не запускается")
     fun `unknown remote outcome requires reconciliation instead of silent undo`() {
         var undoCalled = false
-        val saga = Saga("checkout", listOf(
-            SagaAction<String>("reserve", { Mono.just(it) }, { Mono.fromRunnable { undoCalled = true } }),
-            SagaAction("pay", { Mono.error(TimeoutException()) })
-        ), steps)
+        val saga = Saga(
+            "checkout", listOf(
+                SagaAction<String>("reserve", { Mono.just(it) }, { Mono.fromRunnable { undoCalled = true } }),
+                SagaAction("pay", { Mono.error(TimeoutException()) })
+            ), steps
+        )
 
         StepVerifier.create(saga.run("42")).expectErrorSatisfies {
-            assertEquals("RECONCILIATION_REQUIRED", (it as FlowFailure).frames.first { f -> f.component == "saga" }.code)
+            assertEquals(
+                "RECONCILIATION_REQUIRED",
+                (it as FlowFailure).frames.first { f -> f.component == "saga" }.code
+            )
         }.verify()
         assertFalse(undoCalled)
     }
@@ -65,13 +70,15 @@ class ProcessContractsTest {
     @Test
     fun `пустой результат блока саги требует сверки без автоматической компенсации`() {
         var undoCalled = false
-        val saga = Saga.fromBlocks("checkout", listOf(
-            SagaStep(
-                FlowBlock.effect<String>("reserve") { Mono.empty() },
-                FlowBlock.effect<String>("undo-reserve") { Mono.fromRunnable { undoCalled = true } }
-            ),
-            SagaStep(FlowBlock.write<String, String>("pay") { Mono.empty() })
-        ), steps)
+        val saga = Saga.fromBlocks(
+            "checkout", listOf(
+                SagaStep(
+                    FlowBlock.effect<String>("reserve") { Mono.empty() },
+                    FlowBlock.effect<String>("undo-reserve") { Mono.fromRunnable { undoCalled = true } }
+                ),
+                SagaStep(FlowBlock.write<String, String>("pay") { Mono.empty() })
+            ), steps
+        )
 
         StepVerifier.create(saga.run("42")).expectErrorSatisfies {
             val failure = it as FlowFailure
@@ -104,8 +111,10 @@ class ProcessContractsTest {
     @Test
     @DisplayName("При прямом вызове опроса сохраняется ошибка с уже собранными кадрами")
     fun `standalone polling preserves the original adapter failure and frames`() {
-        val failure = FlowFailure(listOf(ErrorFrame("partner", "get-status", "UNAVAILABLE")),
-            IllegalStateException("partner unavailable"))
+        val failure = FlowFailure(
+            listOf(ErrorFrame("partner", "get-status", "UNAVAILABLE")),
+            IllegalStateException("partner unavailable")
+        )
         val polling = Polling(Duration.ofSeconds(1), Duration.ofSeconds(3))
 
         StepVerifier.create(polling.until({ Mono.error<Boolean>(failure) }, { it }))
@@ -130,7 +139,8 @@ class ProcessContractsTest {
         StepVerifier.create(ExecutionContext("trace-cache").propagate(lookup.find("key")))
             .expectNext("canonical").verifyComplete()
         assertEquals(1, reads)
-        assertEquals(listOf("read-cache", "read-source", "update-cache"),
+        assertEquals(
+            listOf("read-cache", "read-source", "update-cache"),
             journal.filter { it.event == StepEvent.START }.map { it.step })
         assertEquals(setOf("trace-cache"), journal.map { it.correlationId }.toSet())
     }
@@ -144,9 +154,11 @@ class ProcessContractsTest {
             observed = { Mono.just(Versioned(12, 8)) },
             repairIfVersion = { _, version, _ -> attempted += version; Mono.just(false) }
         )
-        StepVerifier.create(reconciliation.run("key", dryRun = true)).expectNext(RepairResult.DIFF_FOUND).verifyComplete()
+        StepVerifier.create(reconciliation.run("key", dryRun = true)).expectNext(RepairResult.DIFF_FOUND)
+            .verifyComplete()
         assertEquals(emptyList<Long>(), attempted)
-        StepVerifier.create(reconciliation.run("key", dryRun = false)).expectNext(RepairResult.VERSION_CHANGED).verifyComplete()
+        StepVerifier.create(reconciliation.run("key", dryRun = false)).expectNext(RepairResult.VERSION_CHANGED)
+            .verifyComplete()
         assertEquals(listOf(12L), attempted)
     }
 

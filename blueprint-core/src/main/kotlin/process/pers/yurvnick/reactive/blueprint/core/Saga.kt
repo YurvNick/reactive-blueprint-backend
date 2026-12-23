@@ -65,15 +65,20 @@ class Saga<S : Any> private constructor(
     private val checkBlockResults: Boolean
 ) {
     /** Собирает исполняемые блоки из портов действия и компенсации. */
-    constructor(name: String, actions: List<SagaAction<S>>, steps: StepExecutor) : this(name, steps, actions.map { action ->
-        val apply = FlowBlock.write<S, S>(action.id, action.applyRetry) { state ->
-            action.apply(state).switchIfEmpty(Mono.error { IllegalStateException("Шаг саги не вернул состояние") })
-        }
-        val undo = action.compensate?.let { compensate ->
-            FlowBlock.effect("undo-${action.id}", action.compensationRetry, compensate)
-        }
-        SagaStep(apply, undo)
-    }, checkBlockResults = false)
+    constructor(name: String, actions: List<SagaAction<S>>, steps: StepExecutor) : this(
+        name,
+        steps,
+        actions.map { action ->
+            val apply = FlowBlock.write<S, S>(action.id, action.applyRetry) { state ->
+                action.apply(state).switchIfEmpty(Mono.error { IllegalStateException("Шаг саги не вернул состояние") })
+            }
+            val undo = action.compensate?.let { compensate ->
+                FlowBlock.effect("undo-${action.id}", action.compensationRetry, compensate)
+            }
+            SagaStep(apply, undo)
+        },
+        checkBlockResults = false
+    )
 
     private data class Undo<S : Any>(val state: S, val block: FlowBlock<S, S>)
 

@@ -16,7 +16,8 @@ fun interface PurchaseCatalog {
 }
 
 /** Временный сбой каталога. Поиск по тому же артикулу можно повторить. */
-class CatalogTemporarilyUnavailable(cause: Throwable) : RuntimeException("Каталог временно недоступен", cause), CodedFailure {
+class CatalogTemporarilyUnavailable(cause: Throwable) : RuntimeException("Каталог временно недоступен", cause),
+    CodedFailure {
     override val code: String = "CATALOG_TEMPORARILY_UNAVAILABLE"
 }
 
@@ -28,6 +29,7 @@ interface PurchaseStore : PendingOutbox<PurchaseResult> {
         inboxId: String?,
         event: OutboxEvent<PurchaseResult> = PurchaseResult(purchase).let { OutboxEvent(it.eventId, it) }
     ): Mono<PurchaseWrite>
+
     /** Читает подтверждённую покупку по её идентификатору. */
     fun find(orderId: String): Mono<Purchase>
 

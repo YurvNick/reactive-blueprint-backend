@@ -1,5 +1,12 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.http
 
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
+import org.springframework.dao.TransientDataAccessException
+import org.springframework.http.HttpStatus
+import org.springframework.web.reactive.function.server.RouterFunction
+import org.springframework.web.reactive.function.server.RouterFunctions
+import org.springframework.web.reactive.function.server.ServerResponse
 import pers.yurvnick.reactive.blueprint.core.AsyncTasks
 import pers.yurvnick.reactive.blueprint.core.InvalidCommand
 import pers.yurvnick.reactive.blueprint.core.JsonEndpoints
@@ -8,29 +15,11 @@ import pers.yurvnick.reactive.blueprint.shop.application.PurchaseBatchSteps
 import pers.yurvnick.reactive.blueprint.shop.application.PurchaseService
 import pers.yurvnick.reactive.blueprint.shop.application.checkout.CheckoutService
 import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutStatus
-import pers.yurvnick.reactive.blueprint.shop.dto.BatchReply
-import pers.yurvnick.reactive.blueprint.shop.dto.BatchRequest
-import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutCommand
-import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutStatusReply
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseBatchContext
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseReply
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
-import pers.yurvnick.reactive.blueprint.shop.dto.ReconcileReply
-import pers.yurvnick.reactive.blueprint.shop.dto.ReconcileRequest
-import pers.yurvnick.reactive.blueprint.shop.dto.ResultSnapshot
-import pers.yurvnick.reactive.blueprint.shop.dto.TaskWaitContext
+import pers.yurvnick.reactive.blueprint.shop.dto.*
 import pers.yurvnick.reactive.blueprint.shop.validation.BatchSizeValidator
 import pers.yurvnick.reactive.blueprint.starter.BlueprintPatterns
 import pers.yurvnick.reactive.blueprint.starter.Step
 import pers.yurvnick.reactive.blueprint.starter.StepRetry
-import org.springframework.context.annotation.Bean
-import org.springframework.context.annotation.Configuration
-import org.springframework.dao.TransientDataAccessException
-import org.springframework.http.HttpStatus
-import org.springframework.web.reactive.function.server.RouterFunction
-import org.springframework.web.reactive.function.server.RouterFunctions
-import org.springframework.web.reactive.function.server.ServerResponse
 import reactor.core.publisher.Mono
 
 /** Связывает блоки и паттерны с HTTP-сценариями импорта, опроса задания, оплаты и сверки. */

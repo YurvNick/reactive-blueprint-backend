@@ -31,6 +31,7 @@ enum class StepEvent {
     /** Политика запланировала следующую попытку. */
     RETRY
 }
+
 /** Уровень события в журнале. `OFF` отключает запись. */
 enum class LogLevel {
     /** Наиболее подробный режим. */
@@ -117,7 +118,16 @@ class StepExecutor(
             is FlowBlock.KotlinCall -> append(flow, Mono.just(input), block)
             is FlowBlock.MonoCall ->
                 if (block.skip == null) operation.run(this, flow, input)
-                else Mono.deferContextual { context -> runMonoBlock(flow, block, operation, input, ExecutionContext.current(context)) }
+                else Mono.deferContextual { context ->
+                    runMonoBlock(
+                        flow,
+                        block,
+                        operation,
+                        input,
+                        ExecutionContext.current(context)
+                    )
+                }
+
             is FlowBlock.StreamCall -> streamRequiresFlux(block)
         }
 
@@ -129,6 +139,7 @@ class StepExecutor(
                 else Flux.deferContextual { context ->
                     runStreamBlock(flow, block, operation, input, ExecutionContext.current(context))
                 }
+
             else -> append(flow, Flux.just(input), block)
         }
 
@@ -139,12 +150,14 @@ class StepExecutor(
                 val context = ExecutionContext.current(sink.contextView())
                 computeBlock(flow, block, input, context, operation.call)?.let(sink::next)
             }
+
             is FlowBlock.MonoCall ->
                 if (block.skip == null) upstream.flatMap { input -> operation.run(this, flow, input) }
                 else upstream.transformDeferredContextual { source, context ->
                     val execution = ExecutionContext.current(context)
                     source.flatMap { input -> runMonoBlock(flow, block, operation, input, execution) }
                 }
+
             is FlowBlock.StreamCall -> streamRequiresFlux(block)
         }
 
@@ -158,12 +171,14 @@ class StepExecutor(
                 val context = ExecutionContext.current(sink.contextView())
                 computeBlock(flow, block, input, context, operation.call)?.let(sink::next)
             }
+
             is FlowBlock.MonoCall ->
                 if (block.skip == null) upstream.concatMap { input -> operation.run(this, flow, input) }
                 else upstream.transformDeferredContextual { source, context ->
                     val execution = ExecutionContext.current(context)
                     source.concatMap { input -> runMonoBlock(flow, block, operation, input, execution) }
                 }
+
             is FlowBlock.StreamCall ->
                 if (block.skip == null) upstream.concatMap { input -> operation.run(this, flow, input) }
                 else upstream.transformDeferredContextual { source, context ->
@@ -350,14 +365,22 @@ class StepExecutor(
         emit(flow, step, StepEvent.RETRY, correlationId, null, code)
 
     /** Определяет уровень события и при включённой записи передаёт его наблюдателю. */
-    private fun emit(flow: String, step: String, event: StepEvent, correlationId: String?, elapsed: Long?, code: String?) {
+    private fun emit(
+        flow: String,
+        step: String,
+        event: StepEvent,
+        correlationId: String?,
+        elapsed: Long?,
+        code: String?
+    ) {
         val level = policy.level(flow, step, event)
         if (level != LogLevel.OFF) observer(StepLog(flow, step, event, level, correlationId, elapsed, code))
     }
 }
 
 /** Помнит сигнал порта, чтобы совместимый вызов мог снять только обёртку своего блока. */
-internal class StepFailure(val original: Throwable, frames: List<ErrorFrame>, cause: Throwable) : FlowFailure(frames, cause)
+internal class StepFailure(val original: Throwable, frames: List<ErrorFrame>, cause: Throwable) :
+    FlowFailure(frames, cause)
 
 private object Slf4jStepObserver {
     private val logger = LoggerFactory.getLogger("blueprint.steps")
@@ -365,7 +388,9 @@ private object Slf4jStepObserver {
     /** Передаёт в SLF4J имена операций, время выполнения и код ошибки. */
     fun record(record: StepLog) {
         logger.atLevel(org.slf4j.event.Level.valueOf(record.level.name))
-            .log("flow={} step={} event={} trace={} elapsed_ns={} code={}",
-                record.flow, record.step, record.event, record.correlationId, record.elapsedNanos, record.code)
+            .log(
+                "flow={} step={} event={} trace={} elapsed_ns={} code={}",
+                record.flow, record.step, record.event, record.correlationId, record.elapsedNanos, record.code
+            )
     }
 }

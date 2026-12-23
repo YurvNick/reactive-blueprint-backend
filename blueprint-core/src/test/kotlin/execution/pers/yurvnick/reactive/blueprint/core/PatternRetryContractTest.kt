@@ -93,7 +93,8 @@ class PatternRetryContractTest {
     fun `сага повторяет безопасную компенсацию и не повторяет подтверждённый отказ`() {
         val calls = mutableListOf<String>()
         var releases = 0
-        val saga = Saga("покупка", listOf(
+        val saga = Saga(
+            "покупка", listOf(
             SagaAction<String>("создать", { Mono.just(it) }, {
                 Mono.fromRunnable { calls += "отменить заказ" }
             }),
@@ -107,7 +108,8 @@ class PatternRetryContractTest {
                 calls += "оплатить"
                 Mono.error(SagaRejected("ОПЛАТА_ОТКЛОНЕНА"))
             }, applyRetry = RetryPolicy(1, delay, { true }, jitter = 0.0))
-        ), StepExecutor(observer = {}))
+        ), StepExecutor(observer = {})
+        )
 
         StepVerifier.withVirtualTime { saga.run("покупка-42") }
             .expectSubscription().thenAwait(delay)
@@ -122,7 +124,8 @@ class PatternRetryContractTest {
     @Test
     fun `сага не компенсирует подтверждённые операции при неизвестном результате последнего шага`() {
         var calls = 0
-        val saga = Saga("покупка", listOf(
+        val saga = Saga(
+            "покупка", listOf(
             SagaAction<String>("зарезервировать", { Mono.just(it) }, {
                 error("При неизвестном результате резерв пока сохраняется")
             }),
@@ -130,7 +133,8 @@ class PatternRetryContractTest {
                 calls++
                 Mono.error(TemporaryOutage())
             }, applyRetry = retry)
-        ), StepExecutor(observer = {}))
+        ), StepExecutor(observer = {})
+        )
 
         StepVerifier.withVirtualTime { saga.run("покупка-42") }
             .expectSubscription().thenAwait(delay)
@@ -171,8 +175,10 @@ class PatternRetryContractTest {
 
         StepVerifier.create(scenario.append("без-квитанции"))
             .expectErrorSatisfies {
-                assertEquals(listOf("commit-domain-and-event", "outbox-write"),
-                    (it as FlowFailure).frames.takeLast(2).map(ErrorFrame::operation))
+                assertEquals(
+                    listOf("commit-domain-and-event", "outbox-write"),
+                    (it as FlowFailure).frames.takeLast(2).map(ErrorFrame::operation)
+                )
             }
             .verify()
         StepVerifier.create(scenario.append("повтор"))

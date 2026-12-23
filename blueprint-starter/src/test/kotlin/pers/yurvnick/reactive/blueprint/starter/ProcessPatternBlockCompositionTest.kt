@@ -1,17 +1,9 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.CachePort
-import pers.yurvnick.reactive.blueprint.core.FlowBlock
-import pers.yurvnick.reactive.blueprint.core.Outcome
-import pers.yurvnick.reactive.blueprint.core.SagaRejected
-import pers.yurvnick.reactive.blueprint.core.SagaStep
-import pers.yurvnick.reactive.blueprint.core.StepEvent
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.StepLog
-import pers.yurvnick.reactive.blueprint.core.asBlock
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
 import reactor.test.publisher.TestPublisher
@@ -83,12 +75,14 @@ class ProcessPatternBlockCompositionTest {
                 operation = purchase.asBlock("process-purchase")
             ).inState("handle-rows", Import::rows) { state, outcomes -> state.copy(outcomes = outcomes) }
         )
-        val input = Import(listOf(
-            Purchase("slow", "lamp", 1),
-            Purchase("declined", "book", 2),
-            Purchase("last", "book", 1),
-            Purchase("missing", "unknown", 1)
-        ))
+        val input = Import(
+            listOf(
+                Purchase("slow", "lamp", 1),
+                Purchase("declined", "book", 2),
+                Purchase("last", "book", 1),
+                Purchase("missing", "unknown", 1)
+            )
+        )
         val result = imports.execute(input, "import-42")
 
         assertTrue(attempts.isEmpty())

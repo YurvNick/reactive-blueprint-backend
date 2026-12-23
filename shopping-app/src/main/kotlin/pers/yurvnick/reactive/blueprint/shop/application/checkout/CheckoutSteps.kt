@@ -1,10 +1,7 @@
 package pers.yurvnick.reactive.blueprint.shop.application.checkout
 
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.FlowFailure
-import pers.yurvnick.reactive.blueprint.core.InvalidCommand
-import pers.yurvnick.reactive.blueprint.core.StateConflict
-import pers.yurvnick.reactive.blueprint.core.Validation
+import org.slf4j.LoggerFactory
+import pers.yurvnick.reactive.blueprint.core.*
 import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutState
 import pers.yurvnick.reactive.blueprint.shop.domain.CheckoutStatus
 import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
@@ -12,7 +9,6 @@ import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutCommand
 import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutContext
 import pers.yurvnick.reactive.blueprint.shop.dto.CheckoutReply
 import pers.yurvnick.reactive.blueprint.shop.port.CheckoutJournal
-import org.slf4j.LoggerFactory
 import reactor.core.publisher.Mono
 
 /** Этапы оплаты. Чтение и запись делегируются портам, проверка и сборка результата остаются обычными функциями. */

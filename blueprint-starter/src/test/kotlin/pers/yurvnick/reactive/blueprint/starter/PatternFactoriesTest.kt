@@ -1,24 +1,9 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.CachePort
-import pers.yurvnick.reactive.blueprint.core.Delivery
-import pers.yurvnick.reactive.blueprint.core.DeliveryResult
-import pers.yurvnick.reactive.blueprint.core.Effect
-import pers.yurvnick.reactive.blueprint.core.IndependentResults
-import pers.yurvnick.reactive.blueprint.core.Operation
-import pers.yurvnick.reactive.blueprint.core.OutboxEvent
-import pers.yurvnick.reactive.blueprint.core.Outcome
-import pers.yurvnick.reactive.blueprint.core.PendingOutbox
-import pers.yurvnick.reactive.blueprint.core.RepairResult
-import pers.yurvnick.reactive.blueprint.core.SagaAction
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.TaskQueue
-import pers.yurvnick.reactive.blueprint.core.TaskState
-import pers.yurvnick.reactive.blueprint.core.TaskStatus
-import pers.yurvnick.reactive.blueprint.core.Versioned
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
@@ -53,8 +38,10 @@ class PatternFactoriesTest {
             override fun put(key: String, value: String): Mono<Void> =
                 if (++writes == 1) Mono.error(IllegalStateException("Нет подтверждения записи")) else Mono.empty()
         }
-        val template = factory.cacheAside(cache, { Mono.just("Товар $it") },
-            recoverable = { it is IllegalStateException }, cacheWriteRetry = StepRetry.idempotent())
+        val template = factory.cacheAside(
+            cache, { Mono.just("Товар $it") },
+            recoverable = { it is IllegalStateException }, cacheWriteRetry = StepRetry.idempotent()
+        )
 
         StepVerifier.withVirtualTime { template.find("42") }
             .thenAwait(interval).expectNext("Товар 42").verifyComplete()
@@ -108,7 +95,8 @@ class PatternFactoriesTest {
         val relay = factory.relay(pending, publish = { Mono.empty() })
         StepVerifier.create(relay.drain(10)).expectNext("purchase-42").verifyComplete()
 
-        val inbox = factory.delivery<String>("inbox", inbox = { Mono.just(false) },
+        val inbox = factory.delivery<String>(
+            "inbox", inbox = { Mono.just(false) },
             deadLetters = { error("Дубликат не направляется в DLQ") }, classifyAsPoison = { false })
         StepVerifier.create(inbox.handle(Delivery("purchase-42", "покупка")) { Mono.empty() })
             .expectNext(DeliveryResult.DUPLICATE).verifyComplete()

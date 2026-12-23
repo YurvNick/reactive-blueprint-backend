@@ -1,17 +1,5 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.http
 
-import pers.yurvnick.reactive.blueprint.core.ErrorResolver
-import pers.yurvnick.reactive.blueprint.core.ErrorFrame
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.FlowFailure
-import pers.yurvnick.reactive.blueprint.core.JsonEndpoints
-import pers.yurvnick.reactive.blueprint.core.RestErrorHandler
-import pers.yurvnick.reactive.blueprint.core.StateConflict
-import pers.yurvnick.reactive.blueprint.core.ValidationFailure
-import pers.yurvnick.reactive.blueprint.core.Violation
-import pers.yurvnick.reactive.blueprint.shop.config.ShopErrorConfiguration
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
-import pers.yurvnick.reactive.blueprint.shop.port.CatalogTemporarilyUnavailable
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -20,6 +8,10 @@ import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
 import org.springframework.test.web.reactive.server.WebTestClient
 import org.springframework.web.reactive.function.server.RouterFunctions
+import pers.yurvnick.reactive.blueprint.core.*
+import pers.yurvnick.reactive.blueprint.shop.config.ShopErrorConfiguration
+import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseCommand
+import pers.yurvnick.reactive.blueprint.shop.port.CatalogTemporarilyUnavailable
 import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
 
@@ -28,8 +20,10 @@ class RestErrorsTest {
 
     @Test
     fun `REST возвращает нарушения и диагностический кадр без исходных данных`() {
-        val failure = FlowFailure(listOf(ErrorFrame("step", "validation", quantity.code)),
-            ValidationFailure(listOf(quantity)))
+        val failure = FlowFailure(
+            listOf(ErrorFrame("step", "validation", quantity.code)),
+            ValidationFailure(listOf(quantity))
+        )
         val client = http { Mono.error(failure) }
         client.submit()
             .expectStatus().isEqualTo(422)
@@ -50,8 +44,12 @@ class RestErrorsTest {
                 assertEquals("PURCHASE_CONFLICT", it.code)
             }
         http {
-            Mono.error(FlowFailure(listOf(ErrorFrame("catalog", "read", "OPERATION_FAILED")),
-                CatalogTemporarilyUnavailable(IllegalStateException(secret))))
+            Mono.error(
+                FlowFailure(
+                    listOf(ErrorFrame("catalog", "read", "OPERATION_FAILED")),
+                    CatalogTemporarilyUnavailable(IllegalStateException(secret))
+                )
+            )
         }.submit()
             .expectStatus().isEqualTo(503).expectBody(ProblemDetail::class.java).value {
                 assertEquals("CATALOG_TEMPORARILY_UNAVAILABLE", it.properties?.get("code"))

@@ -20,7 +20,8 @@ class StateConflict(code: String) : InvalidCommand(code)
  *
  * @property code Код причины, который можно показать клиенту.
  */
-open class OperationUnavailable(override val code: String, cause: Throwable) : RuntimeException(code, cause), CodedFailure
+open class OperationUnavailable(override val code: String, cause: Throwable) : RuntimeException(code, cause),
+    CodedFailure
 
 /**
  * Общий отчёт об ошибке для HTTP и Kafka. Клиенту доступны код причины, результаты проверок

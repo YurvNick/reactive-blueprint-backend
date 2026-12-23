@@ -55,7 +55,10 @@ fun <T : Any> integration(
 /** Возвращает существующий [FlowFailure] или добавляет первую диагностическую отметку для шага. */
 internal fun Throwable.toFlowFailure(step: String): FlowFailure = when (this) {
     is FlowFailure -> this
-    else -> FlowFailure(listOf(ErrorFrame("operation", step, (this as? CodedFailure)?.code ?: "OPERATION_FAILED")), this)
+    else -> FlowFailure(
+        listOf(ErrorFrame("operation", step, (this as? CodedFailure)?.code ?: "OPERATION_FAILED")),
+        this
+    )
 }
 
 /**

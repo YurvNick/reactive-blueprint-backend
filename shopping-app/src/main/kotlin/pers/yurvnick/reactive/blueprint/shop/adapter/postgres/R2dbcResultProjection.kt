@@ -1,16 +1,16 @@
 package pers.yurvnick.reactive.blueprint.shop.adapter.postgres
 
-import pers.yurvnick.reactive.blueprint.core.Versioned
-import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.PurchaseResultEntity
-import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
-import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
-import pers.yurvnick.reactive.blueprint.shop.dto.ResultSnapshot
 import org.springframework.dao.DuplicateKeyException
 import org.springframework.data.r2dbc.core.R2dbcEntityOperations
 import org.springframework.data.relational.core.query.Criteria.where
 import org.springframework.data.relational.core.query.Query.query
 import org.springframework.data.relational.core.query.Update.update
 import org.springframework.stereotype.Component
+import pers.yurvnick.reactive.blueprint.core.Versioned
+import pers.yurvnick.reactive.blueprint.shop.adapter.postgres.entity.PurchaseResultEntity
+import pers.yurvnick.reactive.blueprint.shop.domain.Purchase
+import pers.yurvnick.reactive.blueprint.shop.dto.PurchaseResult
+import pers.yurvnick.reactive.blueprint.shop.dto.ResultSnapshot
 import reactor.core.publisher.Mono
 
 /** Исправляет проекцию принятого Kafka-события, только если с момента чтения её версия не изменилась. */

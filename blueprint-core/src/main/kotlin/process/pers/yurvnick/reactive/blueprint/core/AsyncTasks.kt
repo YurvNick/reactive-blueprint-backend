@@ -28,6 +28,7 @@ enum class TaskState {
     /** Выполнение завершилось ошибкой. */
     FAILED
 }
+
 /**
  * Результат запроса состояния задания.
  *
@@ -36,6 +37,7 @@ enum class TaskState {
  * @property failure Отчёт об ошибке задания. Клиент может получить его после ответа HTTP 202.
  */
 data class TaskStatus<R>(val state: TaskState, val result: R? = null, val failure: FailureReport? = null)
+
 /**
  * Подтверждение приёма задания для ответа HTTP 202.
  *
@@ -59,7 +61,7 @@ class AsyncTasks<C, R>(
 ) {
     /** Собирает регистрацию и чтение статуса. Ошибки порта передаются вызывающему коду напрямую. */
     constructor(queue: TaskQueue<C, R>, statusUrl: (String) -> String) :
-        this(queue, null, statusUrl = statusUrl)
+            this(queue, null, statusUrl = statusUrl)
 
     private data class Submission<C>(val command: C)
 

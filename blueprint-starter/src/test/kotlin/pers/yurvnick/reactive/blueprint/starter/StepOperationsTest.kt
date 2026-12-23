@@ -1,13 +1,9 @@
 package pers.yurvnick.reactive.blueprint.starter
 
-import pers.yurvnick.reactive.blueprint.core.ExecutionContext
-import pers.yurvnick.reactive.blueprint.core.FailureReport
-import pers.yurvnick.reactive.blueprint.core.FlowBlock
-import pers.yurvnick.reactive.blueprint.core.StepExecutor
-import pers.yurvnick.reactive.blueprint.core.StepLog
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import pers.yurvnick.reactive.blueprint.core.*
 import reactor.core.publisher.Mono
 import reactor.test.StepVerifier
 import reactor.test.publisher.TestPublisher
@@ -45,16 +41,17 @@ class StepOperationsTest {
             ),
             reply = { it }
         )
-        val flow = patterns.chain<Purchase, Purchase>("purchase", listOf(
-            Step.validate("validate") { require(it.quantity > 0) },
-            Step.read("read-price", call = { Mono.just(120) }) { context, price -> context.copy(price = price) },
-            Step.calculate("calculate-total", calculate = { it.price * it.quantity }) { context, total ->
-                context.copy(total = total)
-            },
-            Step.enrich("add-currency") { it.copy(currency = "RUB") },
-            Step.decide("decide") { it.copy(approved = it.total < 200) },
-            Step.branch("if-approved", whenState = Purchase::approved, chain = child)
-        ), reply = { it })
+        val flow = patterns.chain<Purchase, Purchase>(
+            "purchase", listOf(
+                Step.validate("validate") { require(it.quantity > 0) },
+                Step.read("read-price", call = { Mono.just(120) }) { context, price -> context.copy(price = price) },
+                Step.calculate("calculate-total", calculate = { it.price * it.quantity }) { context, total ->
+                    context.copy(total = total)
+                },
+                Step.enrich("add-currency") { it.copy(currency = "RUB") },
+                Step.decide("decide") { it.copy(approved = it.total < 200) },
+                Step.branch("if-approved", whenState = Purchase::approved, chain = child)
+            ), reply = { it })
         val approved = flow.execute(Purchase(1), "purchase-1").contextWrite { it.put("tenant", "shop") }
         assertEquals(emptyList<String>(), calls)
 
@@ -64,8 +61,12 @@ class StepOperationsTest {
         assertEquals(emptyList<String>(), calls)
 
         StepVerifier.create(approved)
-            .expectNext(Purchase(1, price = 120, total = 120, currency = "RUB",
-                approved = true, receipt = "receipt-120"))
+            .expectNext(
+                Purchase(
+                    1, price = 120, total = 120, currency = "RUB",
+                    approved = true, receipt = "receipt-120"
+                )
+            )
             .expectComplete().verify(timeout)
         assertEquals(listOf("запись 120", "отметка"), calls)
         assertEquals(emptyList<StepLog>(), childLogs)
@@ -74,9 +75,10 @@ class StepOperationsTest {
     @Test
     fun `отмена родителя доходит до порта дочерней цепочки`() {
         val port = TestPublisher.create<Int>()
-        val child = patterns.chain("child", listOf(
-            Step.read<Int, Int>("read", call = { port.mono() }, enrich = Int::plus)
-        ), reply = { it })
+        val child = patterns.chain(
+            "child", listOf(
+                Step.read<Int, Int>("read", call = { port.mono() }, enrich = Int::plus)
+            ), reply = { it })
         val flow = patterns.chain("parent", listOf(Step.branch("branch", { true }, child))) {
             error("После отмены ответ не формируется")
         }
