@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: reactive-blueprint-shop
+  r2dbc:
+    url: "${SHOP_R2DBC_URL:r2dbc:postgresql://localhost:5432/shop}"
+    username: "${SHOP_POSTGRES_USER:shop}"
+    password: "${SHOP_POSTGRES_PASSWORD:shop}"
+  cassandra:
+    contact-points: "${SHOP_CASSANDRA_CONTACT_POINTS:localhost:9042}"
+    local-datacenter: "${SHOP_CASSANDRA_DATACENTER:datacenter1}"
+    keyspace-name: shop
+    schema-action: none
+    connection:
+      init-query-timeout: 10s
+      connect-timeout: 5s
+  data:
+    redis:
+      host: "${SHOP_REDIS_HOST:localhost}"
+      port: "${SHOP_REDIS_PORT:6379}"
+      connect-timeout: "${SHOP_REDIS_CONNECT_TIMEOUT:2s}"
+      timeout: "${SHOP_REDIS_TIMEOUT:2s}"
+  kafka:
+    bootstrap-servers: "${SHOP_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}"
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+    producer:
+      acks: all
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+    listener:
+      ack-mode: manual
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/postgres/schema.sql
+server:
+  address: "${SHOP_HTTP_ADDRESS:127.0.0.1}"
+logging:
+  level:
+    blueprint.steps: INFO
+blueprint:
+  shop:
+    cache:
+      catalog-ttl: "${SHOP_CATALOG_CACHE_TTL:30s}"
+    kafka:
+      partitions: "${SHOP_KAFKA_PARTITIONS:2}"
+      inbox-enabled: true
+  logging:
+    steps:
+      purchase:
+        load-catalog:
+          retry: WARN
+        purchase-reply:
+          success: INFO

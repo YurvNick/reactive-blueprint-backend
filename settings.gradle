@@ -1,0 +1,2 @@
+rootProject.name = 'reactive-blueprint-backend'
+include 'blueprint-core', 'blueprint-starter', 'shopping-app'

@@ -1,0 +1,111 @@
+plugins {
+    id 'base'
+    id 'jacoco'
+    id 'org.jetbrains.kotlin.jvm' version '2.2.21' apply false
+    id 'org.springframework.boot' version '3.5.8' apply false
+}
+
+repositories {
+    mavenCentral()
+}
+
+subprojects {
+    apply plugin: 'jacoco'
+    jacoco { toolVersion = '0.8.13' }
+
+    repositories {
+        mavenCentral()
+    }
+
+    plugins.withId('org.jetbrains.kotlin.jvm') {
+        kotlin {
+            jvmToolchain(21)
+        }
+    }
+
+    tasks.withType(Test).configureEach {
+        useJUnitPlatform()
+    }
+}
+
+configure([project(':blueprint-core'), project(':blueprint-starter')]) { libraryProject ->
+    libraryProject.group = 'blueprint'
+    libraryProject.version = '0.1.0'
+
+    libraryProject.pluginManager.withPlugin('maven-publish') {
+        libraryProject.publishing {
+            publications {
+                library(MavenPublication) {
+                    from libraryProject.components.java
+                }
+            }
+            repositories {
+                maven {
+                    name = 'BlueprintLocal'
+                    url = rootProject.layout.buildDirectory.dir('starter-repository')
+                }
+            }
+        }
+    }
+}
+
+jacoco { toolVersion = '0.8.13' }
+
+def unitCoverageOnly = providers.gradleProperty('unitCoverageOnly').isPresent()
+def coverageDirectory = unitCoverageOnly ? 'reports/unit-coverage' : 'reports/coverage'
+
+def coverageReport = tasks.register('coverageReport', JacocoReport) {
+    group = 'verification'
+    description = 'Собирает отчёт о покрытии всех модулей.'
+    reports {
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file("${coverageDirectory}/coverage.xml")
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir(coverageDirectory)
+    }
+}
+
+def coverageVerification = tasks.register('coverageVerification', JacocoCoverageVerification) {
+    group = 'verification'
+    description = 'Проверяет покрытие не менее 80% строк исходного кода.'
+    dependsOn coverageReport
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+subprojects.each { module ->
+    module.plugins.withId('java') {
+        def main = module.sourceSets.main
+        def unitTest = module.tasks.named('test', Test)
+        module.tasks.named('jacocoTestReport').configure {
+            dependsOn unitTest
+            reports.xml.required = true
+        }
+        [coverageReport, coverageVerification].each { coverage ->
+            coverage.configure {
+                dependsOn unitTest
+                executionData.from(module.layout.buildDirectory.file('jacoco/test.exec'))
+                if (!unitCoverageOnly) {
+                    def integrationTests = module.tasks.withType(Test).matching { it.name == 'integrationTest' }
+                    dependsOn integrationTests
+                    executionData.from(providers.provider {
+                        integrationTests.collect { it.extensions.getByType(JacocoTaskExtension).destinationFile }
+                    })
+                }
+                sourceDirectories.from(main.allSource.srcDirs)
+                classDirectories.from(main.output.classesDirs)
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn coverageVerification
+}

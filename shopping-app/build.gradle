@@ -1,0 +1,54 @@
+plugins {
+    id 'org.jetbrains.kotlin.jvm'
+    id 'org.springframework.boot'
+}
+
+sourceSets {
+    integrationTest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
+}
+
+kotlin.target.compilations.named('integrationTest') {
+    associateWith(kotlin.target.compilations.getByName('main'))
+}
+
+dependencies {
+    implementation project(':blueprint-starter')
+    implementation 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.jetbrains.kotlin:kotlin-reflect'
+    implementation 'org.springframework.kafka:spring-kafka'
+    implementation 'org.springframework.boot:spring-boot-starter-data-r2dbc'
+    implementation 'org.springframework.boot:spring-boot-starter-data-cassandra'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis-reactive'
+    runtimeOnly 'org.postgresql:r2dbc-postgresql'
+    implementation 'com.fasterxml.jackson.module:jackson-module-kotlin'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'io.projectreactor:reactor-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    integrationTestImplementation 'org.testcontainers:junit-jupiter'
+    integrationTestImplementation 'org.testcontainers:postgresql'
+    integrationTestImplementation 'org.testcontainers:cassandra'
+    integrationTestImplementation 'org.testcontainers:kafka'
+    integrationTestRuntimeOnly 'org.postgresql:postgresql'
+}
+
+tasks.named('processIntegrationTestResources') {
+    from(rootProject.file('infra/cassandra/schema.cql'))
+}
+
+tasks.register('integrationTest', Test) {
+    group = 'verification'
+    description = 'Запускает сквозные проверки на PostgreSQL, Cassandra, Kafka и Redis через Docker.'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    shouldRunAfter(tasks.named('test'))
+}

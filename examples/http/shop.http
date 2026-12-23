@@ -1,0 +1,53 @@
+@base = http://127.0.0.1:8080
+
+### Подтверждённая покупка
+POST {{base}}/shop/orders
+Content-Type: application/json
+
+{"orderId":"book-42","sku":"book","quantity":2}
+
+### Ошибка команды с нарушениями отдельных полей
+POST {{base}}/shop/orders
+Content-Type: application/json
+
+{"orderId":" ","sku":" ","quantity":0}
+
+### Товар требует ручной проверки
+POST {{base}}/shop/orders
+Content-Type: application/json
+
+{"orderId":"camera-42","sku":"camera","quantity":1}
+
+### Зарегистрировать задачу
+POST {{base}}/shop/orders/async
+Content-Type: application/json
+
+{"orderId":"job-42","sku":"book","quantity":3}
+
+> {%
+  client.global.set("taskPath", response.headers.valueOf("Location"));
+%}
+
+### Подождать состояние в пределах бюджета
+GET {{base}}{{taskPath}}/await
+
+### Пакет с частичным успехом
+POST {{base}}/shop/orders/batch
+Content-Type: application/json
+
+{"purchases":[{"orderId":"batch-1","sku":"book","quantity":1},{"orderId":"batch-2","sku":"book","quantity":0}]}
+
+### Оплата. Нужна сохранённая покупка и внесённый остаток в wallet-42
+POST {{base}}/shop/checkout
+Content-Type: application/json
+
+{"orderId":"book-42","walletId":"wallet-42"}
+
+### Сверка результата без записи
+POST {{base}}/shop/results/reconcile
+Content-Type: application/json
+
+{"orderId":"book-42","dryRun":true}
+
+### Результат, который consumer сохранил в PostgreSQL
+GET {{base}}/shop/results/purchase-completed-book-42

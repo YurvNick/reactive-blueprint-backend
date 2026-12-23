@@ -1,0 +1,50 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'org.jetbrains.kotlin.jvm'
+    id 'org.jetbrains.dokka' version '2.2.0'
+}
+
+sourceSets {
+    main {
+        kotlin.setSrcDirs([
+            'src/main/kotlin/delivery',
+            'src/main/kotlin/execution',
+            'src/main/kotlin/process',
+            'src/main/kotlin/validation',
+            'src/main/kotlin/web'
+        ])
+    }
+    test {
+        kotlin.setSrcDirs([
+            'src/test/kotlin/delivery',
+            'src/test/kotlin/execution',
+            'src/test/kotlin/process'
+        ])
+    }
+}
+
+dependencies {
+    api platform('org.springframework.boot:spring-boot-dependencies:3.5.8')
+    api 'io.projectreactor:reactor-core'
+    api 'org.springframework:spring-webflux'
+    implementation 'org.slf4j:slf4j-api'
+
+    testImplementation 'io.projectreactor:reactor-test'
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+dokka {
+    moduleName.set('blueprint-core')
+
+    dokkaPublications.named('html') {
+        failOnWarning.set(true)
+        suppressInheritedMembers.set(true)
+    }
+
+    dokkaSourceSets.named('main') {
+        reportUndocumented.set(true)
+        includes.from(file('Module.md'))
+    }
+}

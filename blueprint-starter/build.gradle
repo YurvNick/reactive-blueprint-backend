@@ -1,0 +1,40 @@
+plugins {
+    id 'java-library'
+    id 'maven-publish'
+    id 'org.jetbrains.kotlin.jvm'
+    id 'org.jetbrains.dokka' version '2.2.0'
+}
+
+dependencies {
+    api project(':blueprint-core')
+    api platform('org.springframework.boot:spring-boot-dependencies:3.5.8')
+    api 'org.springframework.boot:spring-boot-starter-webflux'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-reactor'
+    implementation 'org.jetbrains.kotlin:kotlin-reflect'
+    compileOnly 'org.apache.kafka:kafka-clients'
+    compileOnly 'org.postgresql:r2dbc-postgresql'
+    compileOnly 'org.springframework.data:spring-data-cassandra'
+    compileOnly 'org.springframework.data:spring-data-redis'
+    compileOnly 'io.lettuce:lettuce-core'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'io.projectreactor:reactor-test'
+    testImplementation 'org.apache.kafka:kafka-clients'
+    testImplementation 'org.postgresql:r2dbc-postgresql'
+    testImplementation 'org.springframework.data:spring-data-cassandra'
+    testImplementation 'org.springframework.data:spring-data-redis'
+    testImplementation 'io.lettuce:lettuce-core'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+dokka {
+    moduleName.set('blueprint-starter')
+
+    dokkaPublications.named('html') {
+        failOnWarning.set(true)
+        suppressInheritedMembers.set(true)
+    }
+
+    dokkaSourceSets.named('main') {
+        reportUndocumented.set(true)
+    }
+}
