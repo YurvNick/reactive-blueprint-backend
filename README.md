@@ -59,20 +59,3 @@ docker compose -f infra/compose.yaml exec -T postgres psql -U shop -d shop \
 Для `integrationTest` и `check` нужен Docker. `check` объединяет покрытие всех модулей и проверяет порог в **80% строк
 **. Отчёт находится в `build/reports/coverage/index.html`. Покрытие тестов без контейнеров можно собрать командой
 `./gradlew coverageReport -PunitCoverageOnly`.
-
-## Подключение стартера
-
-Опубликуйте библиотечные модули в локальный Maven-каталог.
-
-```bash
-./gradlew :blueprint-core:publishLibraryPublicationToBlueprintLocalRepository \
-  :blueprint-starter:publishLibraryPublicationToBlueprintLocalRepository
-```
-
-Подключите в своём сервисе Maven-репозиторий `build/starter-repository` из Reactive Blueprint и зависимость
-`implementation 'blueprint:blueprint-starter:0.1.0'`. Стартер зарегистрирует бин `BlueprintPatterns` для сборки
-сценариев из шагов приложения.
-
-Справочники API собираются командой
-`./gradlew :blueprint-core:dokkaGeneratePublicationHtml :blueprint-starter:dokkaGeneratePublicationHtml` по пути
-`build/dokka/html/index.html` в каждом библиотечном модуле.
